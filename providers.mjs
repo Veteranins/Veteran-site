@@ -145,12 +145,12 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v17-fix-syntax-2026-12-21T1540" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v18-explore-timeout-2026-12-21T1545" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
       const fam = clean(url.searchParams.get("family")) || "Smith";
       const H = { headers: { Accept: "application/fhir+json" } };
-      const g = async (u) => { try { const r = await fetch(UB + u, H); return r.ok ? await r.json() : { _status: r.status }; } catch (e) { return { _err: String(e).slice(0,60) }; } };
+      const g = async (u) => { try { const c=new AbortController(); const t=setTimeout(()=>c.abort(),5000); const r = await fetch(UB + u, {...H, signal:c.signal}); clearTimeout(t); return r.ok ? await r.json() : { _status: r.status }; } catch (e) { return { _err: String(e).slice(0,60) }; } };
       const out = {};
       // sample InsurancePlans
       const ipl = await g("/InsurancePlan?_count=8");
