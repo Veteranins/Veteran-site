@@ -115,7 +115,7 @@ async function planNetworks(planId) {
 // --- UnitedHealthcare / Optum public provider directory (free, no key) -----
 const UHC = "https://flex.optum.com/fhirpublic/R4";
 const UHC_PLAN_CACHE = {};
-async function ufhir(path, ms = 4500) {
+async function ufhir(path, ms = 3500) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
@@ -182,9 +182,10 @@ async function network(url) {
   const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
   const isHum = (c) => c.includes("humana");
   // Fetch each doctor's networks once per carrier that we actually need.
-  let humNets, uhcNets;
-  if (items.some((it) => isHum(it.carrier))) { try { humNets = await doctorNetworks(npi); } catch (e) { humNets = undefined; } }
-  if (items.some((it) => isUHC(it.carrier))) { try { uhcNets = await uhcDoctorNetworks(npi); } catch (e) { uhcNets = undefined; } }
+  const [humNets, uhcNets] = await Promise.all([
+    items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
+    items.some((it) => isUHC(it.carrier)) ? uhcDoctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
   await pool(items, 5, async (it) => {
     try {
       if (isHum(it.carrier)) out[it.id] = resolveStatus(humNets, await planNetworks(it.id));
@@ -198,7 +199,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v23-uhc-live-2026-12-21T1620" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v24-uhc-parallel-2026-12-21T1630" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
