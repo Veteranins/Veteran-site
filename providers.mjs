@@ -68,7 +68,7 @@ const HUMANA = "https://fhir.humana.com/api";
 const FHIR = { headers: { Accept: "application/fhir+json" } };
 const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan). Persists across warm invocations.
 
-async function fhir(path, ms = 7000) {
+async function fhir(path, ms = 4000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
@@ -129,17 +129,25 @@ async function network(url) {
   const plans = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
   const out = {};
   for (const p of plans) out[p] = "unknown"; // default: never return an empty object
-  let docNets;
-  try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
-  await pool(plans, 5, async (p) => {
-    try {
-      const pn = await planNetworks(p);
-      if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
-      if (docNets === undefined) { out[p] = "unknown"; return; }
-      if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
-      out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
-    } catch (e) { out[p] = "unknown"; }
-  });
+  // Hard overall deadline so the function always responds (and never gets killed mid-run).
+  let done = false;
+  const deadline = new Promise((res) => setTimeout(res, 8500));
+  const work = (async () => {
+    let docNets;
+    try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
+    await pool(plans, 6, async (p) => {
+      if (done) return;
+      try {
+        const pn = await planNetworks(p);
+        if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
+        if (docNets === undefined) { out[p] = "unknown"; return; }
+        if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
+        out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
+      } catch (e) { out[p] = "unknown"; }
+    });
+  })();
+  await Promise.race([work, deadline]);
+  done = true;
   return json(out);
 }
 
