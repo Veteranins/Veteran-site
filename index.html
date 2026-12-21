@@ -2595,6 +2595,11 @@ body.e8 .eo-ar{color:#fff}
 .rd-in{background:#eaf7ef;border-color:#bfe3cd}.rd-in i{color:#14744a}
 .rd-out{background:#fdecec;border-color:#f2c6c9}.rd-out i{color:#b42318}
 .rd-verify i{color:#8b5a00}.rd-pending i{color:#6f7d8d}
+.rd-count{display:inline-flex;align-items:center;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:900;border:1px solid #d6e3ed;background:#fff}
+.rd-count-all{background:#eaf7ef;border-color:#bfe3cd;color:#14744a}
+.rd-count-some{background:#fff6e6;border-color:#f3dca6;color:#8b5a00}
+.rd-count-none{background:#fdecec;border-color:#f2c6c9;color:#b42318}
+.rd-count-wait{background:#f6f9fc;border-color:#e3e9ef;color:#6f7d8d}
 @media(max-width:700px){.doc-search-row{grid-template-columns:1fr 1fr}.doc-search-row .primary,.doc-search-row .ghost{grid-column:1/-1}}
 .doc-search-row label{min-width:0}.doc-search-row input{width:100%;min-width:0;box-sizing:border-box}
 .doc-manual .doc-search-row{grid-template-columns:1.4fr 1fr 1fr auto}
@@ -2785,7 +2790,7 @@ function doctorStatus(p,d){
 function doctorRow(p){
  if(!S.doctorList.length)return'';
  const srcs=[...new Set(S.doctorList.filter(d=>d.npi&&SAMPLE_ACCEPT[d.npi]).map(d=>SAMPLE_ACCEPT[d.npi].src))];
- return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
+ return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${docMatchBadge(p)}${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
 }
 (function(){const inp=document.getElementById('docQ');
  inp.addEventListener('input',()=>{const q=inp.value.trim();clearTimeout(docTimer);docStatus('');if(q.replace(/^dr\.?\s+/i,'').length<3){hideDocSuggest();return}docTimer=setTimeout(()=>lookupDoctors(q),300)});
@@ -2944,6 +2949,16 @@ function flPlansForZip(zip){
  return {county:'12'+cf,area:cname+' County, FL',ma,mapd:[],otherCounties:cs.slice(1).map(i=>FL_PLANS.counties[i][1])};
 }
 function docOutCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='out').length}
+function docMatchBadge(p){
+ const n=S.doctorList.length; if(!n) return '';
+ // Only show a count for carriers we actually verify (others show "Verify with plan").
+ if(!(/humana/i.test(p.carrier)||/united/i.test(p.carrier))) return '';
+ const st=S.doctorList.map(d=>doctorStatus(p,d)[0]);
+ if(st.some(s=>s==='pending')) return `<span class="rd-count rd-count-wait">Checking\u2026</span>`;
+ const ins=st.filter(s=>s==='in').length;
+ const cls=ins===n?'rd-count-all':ins===0?'rd-count-none':'rd-count-some';
+ return `<span class="rd-count ${cls}">${ins}/${n} in network</span>`;
+}
 function renderResults(){
  const zip=sunfireZip(), d=flPlansForZip(zip)||PLAN_DATA[zip], box=document.getElementById('planResults'); // real 2027 CMS data for any Florida ZIP
  const hcBox=document.querySelector('.help-choose'); if(hcBox&&box.contains(hcBox)) box.before(hcBox);
