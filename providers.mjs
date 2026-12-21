@@ -124,22 +124,33 @@ async function ufhir(path, ms = 2500) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
-// Network org ids a doctor (by NPI) belongs to in UHC's directory. null = not in UHC.
-async function uhcDoctorNetworks(npi) {
-  const p = await ufhir("/Practitioner?identifier=" + encodeURIComponent(npi));
-  if (!p.entry || !p.entry.length) return null;
-  const rb = await ufhir("/PractitionerRole?practitioner=" + p.entry[0].resource.id + "&_count=50");
-  const nets = new Set();
-  for (const e of (rb.entry || [])) {
-    const R = e.resource;
-    if (!R || R.resourceType !== "PractitionerRole") continue;
-    for (const n of (R.network || [])) nets.add((n.reference || "").split("/").pop());
-    for (const x of (R.extension || [])) {
-      if (x.url && x.url.toLowerCase().includes("network") && x.valueReference)
-        nets.add((x.valueReference.reference || "").split("/").pop());
-    }
-  }
-  return nets;
+// All UHC practitioner resource ids for an NPI (a doctor can have several records).
+// undefined = lookup error; null = not found in UHC's directory; else array of ids.
+const UHC_PID_CACHE = {};
+async function uhcPractitionerIds(npi) {
+  if (npi in UHC_PID_CACHE) return UHC_PID_CACHE[npi];
+  let ids;
+  try {
+    const p = await ufhir("/Practitioner?identifier=" + encodeURIComponent(npi));
+    ids = (p.entry && p.entry.length) ? p.entry.map((e) => e.resource && e.resource.id).filter(Boolean) : null;
+  } catch (e) { ids = undefined; }
+  UHC_PID_CACHE[npi] = ids;
+  return ids;
+}
+// Is the doctor (any of their records) in any of the plan's network orgs?
+// UHC assigns different org ids on the plan side vs the doctor side, so ids can't
+// be compared directly — we ask UHC's server to resolve it, one network at a time.
+async function uhcInNetwork(pracIds, planNets) {
+  const combos = [];
+  for (const org of planNets) for (const pid of pracIds) combos.push({ org, pid });
+  const hits = await Promise.all(combos.map(async ({ org, pid }) => {
+    try {
+      const rb = await ufhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
+        "&network=Organization/" + encodeURIComponent(org) + "&_count=1");
+      return rb && typeof rb.total === "number" && rb.total > 0;
+    } catch (e) { return false; }
+  }));
+  return hits.some(Boolean);
 }
 // Network org ids on a UHC plan. UHC's InsurancePlan identifier is the contract id with dashes removed.
 async function uhcPlanNetworks(planId) {
@@ -182,14 +193,20 @@ async function network(url) {
   const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
   const isHum = (c) => c.includes("humana");
   const run = (async () => {
-    const [humNets, uhcNets] = await Promise.all([
+    const [humNets, uhcPids] = await Promise.all([
       items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
-      items.some((it) => isUHC(it.carrier)) ? uhcDoctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
+      items.some((it) => isUHC(it.carrier)) ? uhcPractitionerIds(npi).catch(() => undefined) : Promise.resolve(undefined),
     ]);
     await pool(items, 6, async (it) => {
       try {
         if (isHum(it.carrier)) out[it.id] = resolveStatus(humNets, await planNetworks(it.id));
-        else if (isUHC(it.carrier)) out[it.id] = resolveStatus(uhcNets, await uhcPlanNetworks(it.id));
+        else if (isUHC(it.carrier)) {
+          const planNets = await uhcPlanNetworks(it.id);
+          if (planNets === null) out[it.id] = "unknown";
+          else if (uhcPids === undefined) out[it.id] = "unknown";
+          else if (!uhcPids || uhcPids.length === 0) out[it.id] = "out";
+          else out[it.id] = (await uhcInNetwork(uhcPids, [...planNets])) ? "in" : "out";
+        }
         else out[it.id] = "unknown";
       } catch (e) { out[it.id] = "unknown"; }
     });
@@ -205,7 +222,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v28-cleanup-2026-12-21T1710" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v29-uhc-match-2026-12-21T1815" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
