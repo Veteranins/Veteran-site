@@ -66,12 +66,16 @@ async function search(url) {
 // --- Humana public provider directory (free, no key, works nationally) -------
 const HUMANA = "https://fhir.humana.com/api";
 const FHIR = { headers: { Accept: "application/fhir+json" } };
-const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan)
+const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan). Persists across warm invocations.
 
-async function fhir(path) {
-  const r = await fetch(HUMANA + path + (path.includes("?") ? "&" : "?") + "_format=json", FHIR);
-  if (!r.ok) throw new Error("humana " + r.status);
-  return r.json();
+async function fhir(path, ms = 7000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(HUMANA + path + (path.includes("?") ? "&" : "?") + "_format=json", { headers: FHIR.headers, signal: c.signal });
+    if (!r.ok) throw new Error("humana " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
 }
 
 // Medical Medicare networks a doctor (by NPI) belongs to. null = not in Humana.
@@ -111,13 +115,23 @@ async function planNetworks(planId) {
   return result;
 }
 
+// Run async tasks with limited concurrency so we never burst Humana's directory.
+async function pool(items, limit, fn) {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) { const idx = i++; await fn(items[idx]); }
+  });
+  await Promise.all(workers);
+}
+
 async function network(url) {
   const npi = clean(url.searchParams.get("npi"));
   const plans = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
   const out = {};
+  for (const p of plans) out[p] = "unknown"; // default: never return an empty object
   let docNets;
   try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
-  await Promise.all(plans.map(async (p) => {
+  await pool(plans, 5, async (p) => {
     try {
       const pn = await planNetworks(p);
       if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
@@ -125,7 +139,7 @@ async function network(url) {
       if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
       out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
     } catch (e) { out[p] = "unknown"; }
-  }));
+  });
   return json(out);
 }
 
