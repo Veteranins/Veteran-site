@@ -112,6 +112,56 @@ async function planNetworks(planId) {
   return result;
 }
 
+// --- UnitedHealthcare / Optum public provider directory (free, no key) -----
+const UHC = "https://flex.optum.com/fhirpublic/R4";
+const UHC_PLAN_CACHE = {};
+async function ufhir(path, ms = 4500) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(UHC + path, { headers: { Accept: "application/fhir+json" }, signal: c.signal });
+    if (!r.ok) throw new Error("uhc " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+// Network org ids a doctor (by NPI) belongs to in UHC's directory. null = not in UHC.
+async function uhcDoctorNetworks(npi) {
+  const p = await ufhir("/Practitioner?identifier=" + encodeURIComponent(npi));
+  if (!p.entry || !p.entry.length) return null;
+  const rb = await ufhir("/PractitionerRole?practitioner=" + p.entry[0].resource.id + "&_count=50");
+  const nets = new Set();
+  for (const e of (rb.entry || [])) {
+    const R = e.resource;
+    if (!R || R.resourceType !== "PractitionerRole") continue;
+    for (const n of (R.network || [])) nets.add((n.reference || "").split("/").pop());
+    for (const x of (R.extension || [])) {
+      if (x.url && x.url.toLowerCase().includes("network") && x.valueReference)
+        nets.add((x.valueReference.reference || "").split("/").pop());
+    }
+  }
+  return nets;
+}
+// Network org ids on a UHC plan. UHC's InsurancePlan identifier is the contract id with dashes removed.
+async function uhcPlanNetworks(planId) {
+  if (planId in UHC_PLAN_CACHE) return UHC_PLAN_CACHE[planId];
+  let result = null;
+  try {
+    const ip = await ufhir("/InsurancePlan?identifier=" + encodeURIComponent(planId.replace(/-/g, "")));
+    if (ip.entry && ip.entry.length)
+      result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
+  } catch (e) { /* leave null */ }
+  UHC_PLAN_CACHE[planId] = result;
+  return result;
+}
+
+// Decide in/out/unknown from a doctor's network set and a plan's network set.
+function resolveStatus(docNets, planNets) {
+  if (planNets === null) return "unknown";       // plan not found in this carrier's directory
+  if (docNets === undefined) return "unknown";   // lookup error/timeout
+  if (docNets === null) return "out";            // doctor not in this carrier's directory
+  return [...docNets].some((n) => planNets.has(n)) ? "in" : "out";
+}
+
 // Run async tasks with limited concurrency so we never burst Humana's directory.
 async function pool(items, limit, fn) {
   let i = 0;
@@ -123,21 +173,24 @@ async function pool(items, limit, fn) {
 
 async function network(url) {
   const npi = clean(url.searchParams.get("npi"));
-  const plans = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
+  const items = clean(url.searchParams.get("plans")).split(",").filter(Boolean).map((seg) => {
+    const i = seg.indexOf("~");
+    return i === -1 ? { id: seg, carrier: "humana" } : { id: seg.slice(0, i), carrier: seg.slice(i + 1).toLowerCase() };
+  });
   const out = {};
-  for (const p of plans) out[p] = "unknown"; // default: never return an empty object
-  let docNets;
-  try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
-  // All plan lookups run together, each self-capped by fhir()'s AbortController, and we
-  // await them all so nothing is left pending when we return.
-  await pool(plans, 5, async (p) => {
+  for (const it of items) out[it.id] = "unknown";
+  const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
+  const isHum = (c) => c.includes("humana");
+  // Fetch each doctor's networks once per carrier that we actually need.
+  let humNets, uhcNets;
+  if (items.some((it) => isHum(it.carrier))) { try { humNets = await doctorNetworks(npi); } catch (e) { humNets = undefined; } }
+  if (items.some((it) => isUHC(it.carrier))) { try { uhcNets = await uhcDoctorNetworks(npi); } catch (e) { uhcNets = undefined; } }
+  await pool(items, 5, async (it) => {
     try {
-      const pn = await planNetworks(p);
-      if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
-      if (docNets === undefined) { out[p] = "unknown"; return; }
-      if (docNets === null) { out[p] = "out"; return; }  // not found in Humana directory = treat as not in network
-      out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
-    } catch (e) { out[p] = "unknown"; }
+      if (isHum(it.carrier)) out[it.id] = resolveStatus(humNets, await planNetworks(it.id));
+      else if (isUHC(it.carrier)) out[it.id] = resolveStatus(uhcNets, await uhcPlanNetworks(it.id));
+      else out[it.id] = "unknown";
+    } catch (e) { out[it.id] = "unknown"; }
   });
   return json(out);
 }
@@ -145,67 +198,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v22-uhc-plans-2026-12-21T1615" });
-    if (url.pathname.endsWith("/uhcexplore")) {
-      const UB = "https://flex.optum.com/fhirpublic/R4";
-      const what = clean(url.searchParams.get("what")) || "plans";
-      const H = { headers: { Accept: "application/fhir+json" } };
-      const g = async (u) => { const c=new AbortController(); const t=setTimeout(()=>c.abort(),12000); try { const r = await fetch(UB + u, {...H, signal:c.signal}); const ok=r.ok; const j= ok?await r.json():{_status:r.status}; return j; } finally { clearTimeout(t); } };
-      try {
-        if (what === "plans") {
-          const ipl = await g("/InsurancePlan?_count=3");
-          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>({sys:i.system,val:i.value})), net0:((e.resource.network||[])[0]||{}).reference, netcount:(e.resource.network||[]).length })) });
-        }
-        if (what === "planbyname") {
-          const nm = clean(url.searchParams.get("name")) || "AARP";
-          const ipl = await g("/InsurancePlan?name=" + encodeURIComponent(nm) + "&_count=3");
-          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>i.value), netcount:(e.resource.network||[]).length, net0:((e.resource.network||[])[0]||{}).reference })) });
-        }
-        if (what === "pract") {
-          const fam = clean(url.searchParams.get("family")) || "Patel";
-          const ps = await g("/Practitioner?family=" + encodeURIComponent(fam) + "&_count=2");
-          const e0 = ps.entry && ps.entry[0] && ps.entry[0].resource;
-          return json({ total: ps.total, id: e0&&e0.id, npi:(e0&&e0.identifier||[]).map(i=>i.value), name:e0&&e0.name });
-        }
-        if (what === "roles") {
-          const pid = clean(url.searchParams.get("pid"));
-          const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=10");
-          const nets=[]; for (const e of (rb.entry||[])){const R=e.resource; if(!R||R.resourceType!=="PractitionerRole")continue;
-            for (const x of (R.extension||[])) if(x.url&&x.url.toLowerCase().includes("network")&&x.valueReference) nets.push({d:x.valueReference.display,r:x.valueReference.reference});
-            for (const n of (R.network||[])) nets.push({d:n.display,r:n.reference,nf:1}); }
-          return json({ role_entries:(rb.entry||[]).length, networks:nets.slice(0,15) });
-        }
-        if (what === "plan") {
-          const pid = clean(url.searchParams.get("plan"));
-          const ip = await g("/InsurancePlan?identifier=" + encodeURIComponent(pid));
-          return json({ total: ip.total, networks:(ip.entry&&ip.entry[0]?ip.entry[0].resource.network:[]||[]).map(n=>({d:n.display,r:n.reference})) });
-        }
-        return json({ error: "unknown what" });
-      } catch (e) { return json({ error: String(e).slice(0,100) }, 200); }
-    }
-    if (url.pathname.endsWith("/uhcprobe")) {
-      const npi = clean(url.searchParams.get("npi")) || "1376886614";
-      const cands = [
-        "https://flex.optum.com/fhirpublic/R4/Practitioner?identifier=" + npi,
-        "https://flex.optum.com/fhirpublic2025/R4/Practitioner?identifier=" + npi,
-        "https://flex.optum.com/fhirpublic/uhc/R4/Practitioner?identifier=" + npi,
-        "https://flexinterop.optum.com/uhc/fhirpublic/R4/Practitioner?identifier=" + npi,
-        "https://flexinterop.optum.com/fhirpublic/uhc/R4/Practitioner?identifier=" + npi,
-        "https://uhc.fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
-        "https://flex.optum.com/fhirpublic/R4/metadata",
-      ];
-      const out = {};
-      await Promise.all(cands.map(async (u) => {
-        try {
-          const c = new AbortController(); const t = setTimeout(() => c.abort(), 5000);
-          const r = await fetch(u, { headers: { Accept: "application/fhir+json" }, signal: c.signal });
-          clearTimeout(t);
-          const txt = (await r.text()).slice(0, 120);
-          out[u] = { status: r.status, body: txt };
-        } catch (e) { out[u] = { status: "ERR", body: String(e).slice(0, 80) }; }
-      }));
-      return json(out);
-    }
+    if (url.pathname.endsWith("/version")) return json({ v: "v23-uhc-live-2026-12-21T1620" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
