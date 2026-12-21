@@ -379,7 +379,7 @@ section[id]{scroll-margin-top:98px}
 /* V92.36: plan cards — navy header for every plan, carrier badge + colored box accents, dark card border */
 .rplan.c-humana{--c:#5A9E1B}
 .rplan.c-careplus{--c:#005A9A}
-.rplan.c-aetna{--c:#7D3F98}
+.rplan.c-aetna{--c:#7D3F98}.c-uhc{--c:#002677}.c-fblue{--c:#0071CE}.c-freedom{--c:#D81E35}.c-devoted{--c:#5B2D8E}.c-hfirst{--c:#00843D}.c-hspring{--c:#6A1B9A}.c-generic{--c:#466078}
 .rplan[class*="c-"]{padding:0;overflow:hidden;border:2px solid #102d4f;border-radius:16px}
 .rplan[class*="c-"] .rplan-top{background:#102d4f;padding:16px 20px}
 .rplan[class*="c-"] .rplan-top h3,.rplan[class*="c-"] .rplan-premium b,.rplan[class*="c-"] .rplan-premium span{color:#fff}
@@ -2899,7 +2899,7 @@ function planCard(p,zip,county,type){
  const hash=sfid?'#/plandetails/benefits/'+zip+'/'+county+'/'+type+'/'+sfid:'#/plans/'+zip+'/'+county+'/'+type;
  const tags=p.features.map(f=>`<span class="tag${f==='Part B giveback'?' giveback':''}">${esc(f)}</span>`).join('');
  const third=type==='MA'?`<div><small>Drug coverage</small><b>Not included</b></div>`:`<div><small>Drug deductible</small><b>${esc(p.drugDed||'—')}</b></div>`;
- const cc=/humana/i.test(p.carrier)?'c-humana':/careplus/i.test(p.carrier)?'c-careplus':/aetna/i.test(p.carrier)?'c-aetna':'';
+ const cc=/humana/i.test(p.carrier)?'c-humana':/careplus/i.test(p.carrier)?'c-careplus':/aetna/i.test(p.carrier)?'c-aetna':/united/i.test(p.carrier)?'c-uhc':/florida blue/i.test(p.carrier)?'c-fblue':/freedom/i.test(p.carrier)?'c-freedom':/devoted/i.test(p.carrier)?'c-devoted':/health first/i.test(p.carrier)?'c-hfirst':/healthspring/i.test(p.carrier)?'c-hspring':'c-generic';
  return `<article class="rplan ${cc}"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">${esc(p.carrier)}</span><h3>${esc(p.name.replace(/\s+[HR]\d{4}-\d{3}$/,''))}</h3></div><div class="pid">Plan ID ${esc(p.id)}</div></div><div class="rplan-premium"><b>${esc(p.premium)}</b><span>monthly premium</span></div></div>
  ${benefitBoxes(p)||`<div class="rplan-stats"><div><small>Max out-of-pocket</small><b>${esc(p.moop)}</b></div><div><small>Primary care copay</small><b>${esc(p.pcp)}</b></div><div><small>Specialist copay</small><b>${esc(p.spec)}</b></div>${third}</div>`}
  ${doctorRow(p)}${PLAN_EXTRAS[p.id]?'':`<div class="rplan-foot"><div class="tags">${tags}</div>${''}`}${PLAN_EXTRAS[p.id]?`<div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>${esc(p.moop)}</b></span><span>Primary care <b>${esc(p.pcp)}</b></span><span>Specialist <b>${esc(p.spec)}</b></span><span>${type==='MA'?'<b>No drug coverage</b>':'Drug deductible <b>'+esc(p.drugDed||'—')+'</b>'}</span></div>`:''}<a class="primary sunfire-go rplan-enroll" data-sf-hash="${hash}" data-sf-enroll="${sfid&&sunfireForm(p)?'#/form/'+zip+'/'+county+'/'+type+'/'+sfid+'/'+sunfireForm(p)+'/1':''}" href="${SUNFIRE.purl}?zip=${zip}${hash}" target="_blank" rel="noopener">Enroll →</a></div></article>`;
@@ -2947,7 +2947,7 @@ function renderResults(){
   const total=d.ma.length; // drug-coverage (MAPD) plans are hidden
   document.getElementById('resultsTitle').textContent=total+' plans available in ZIP '+zip;
   document.getElementById('resultsSub').textContent=d.area+' • 2027 plan year';
-  const maHtml=byGiveback(d.ma).map((p,i)=>({p,i})).sort((a,b)=>docOutCount(a.p)-docOutCount(b.p)||a.i-b.i).map(o=>planCard(o.p,zip,d.county,'MA')).join('');
+  const maHtml=byGiveback(d.ma).map(p=>planCard(p,zip,d.county,'MA')).join('');
   const mapdHtml=`<div class="plan-section-title">Medicare Advantage with drug coverage</div><p class="plan-section-sub">Includes Part D prescription coverage.</p>`+byGiveback(d.mapd).map(p=>planCard(p,zip,d.county,'MAPD')).join('')+(d.mapdMore?`<p class="plan-section-sub" style="text-align:center;margin-top:10px"><a class="sunfire-go" data-sf-hash="#/plans/${zip}/${d.county}/MAPD" href="${SUNFIRE.purl}?zip=${zip}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:900;text-decoration:underline">See ${d.mapdMore} more plans with drug coverage →</a></p>`:'');
   box.innerHTML=maHtml; // MAPD section removed
  }

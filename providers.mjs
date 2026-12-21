@@ -135,7 +135,7 @@ async function network(url) {
       const pn = await planNetworks(p);
       if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
       if (docNets === undefined) { out[p] = "unknown"; return; }
-      if (docNets === null) { out[p] = "unknown"; return; } // doctor not in Humana directory at all -> cant confirm
+      if (docNets === null) { out[p] = "out"; return; }  // not found in Humana directory = treat as not in network
       out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
     } catch (e) { out[p] = "unknown"; }
   });
@@ -145,7 +145,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v11-null-is-unknown-2026-12-21T1500" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v12-null-is-out-2026-12-21T1510" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
