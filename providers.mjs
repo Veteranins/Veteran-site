@@ -19,47 +19,113 @@ function title(s) { return clean(s).toLowerCase().replace(/\b([a-z])/g, (m) => m
 
 async function search(url) {
   const raw = clean(url.searchParams.get("name")).replace(/^dr\.?\s+/i, "").replace(/[,.]/g, " ");
-  const zip = clean(url.searchParams.get("zip")).slice(0, 5);
-  const toks = raw.split(/\s+/).filter(Boolean);
+  const zip = clean(url.searchParams.get("zip")).replace(/\D/g, "").slice(0, 5);
+  const toks = raw.toLowerCase().split(/\s+/).filter(Boolean);
   if (!toks.length) return json([]);
   const last = toks[toks.length - 1];
   const first = toks.length > 1 ? toks[0] : "";
-  const q = new URLSearchParams({ version: "2.1", enumeration_type: "NPI-1", limit: "200" });
-  q.set("last_name", last.length >= 2 ? last + "*" : last);
-  if (first) q.set("first_name", first.length >= 2 ? first + "*" : first);
   const st = stateForZip(zip);
-  if (st) q.set("state", st);
-  const r = await fetch(NPPES + "?" + q.toString());
-  if (!r.ok) return json({ error: "registry " + r.status }, 502);
-  const data = await r.json();
-  const rows = (data.results || []).map((x) => {
+  const base = { version: "2.1", enumeration_type: "NPI-1", limit: "200", address_purpose: "LOCATION" };
+  base.last_name = last.length >= 2 ? last + "*" : last;
+  if (first.length >= 2) base.first_name = first + "*";
+  if (st) base.state = st;
+  // Three searches at once: the client's ZIP, nearby ZIPs (same first 3 digits), then the whole state.
+  const tries = [];
+  if (zip.length === 5) tries.push({ ...base, postal_code: zip + "*" }, { ...base, postal_code: zip.slice(0, 3) + "*" });
+  tries.push(base);
+  const lists = await Promise.all(tries.map(async (p) => {
+    try { const r = await fetch(NPPES + "?" + new URLSearchParams(p)); if (!r.ok) return []; const d = await r.json(); return d.results || []; }
+    catch { return []; }
+  }));
+  const seen = new Set(), rows = [];
+  for (const x of lists.flat()) {
+    const n = String(x.number || "");
+    if (!n || seen.has(n)) continue;
     const b = x.basic || {};
+    // The registry also matches former/other names; keep only doctors whose current name matches what was typed.
+    if (!String(b.last_name || "").toLowerCase().startsWith(last)) continue;
+    if (first && !String(b.first_name || "").toLowerCase().startsWith(first)) continue;
+    seen.add(n);
     const loc = (x.addresses || []).find((a) => a.address_purpose === "LOCATION") || (x.addresses || [])[0] || {};
     const tax = (x.taxonomies || []).find((t) => t.primary) || (x.taxonomies || [])[0] || {};
     const cred = clean(b.credential).replace(/\./g, "");
-    const name = [title(b.first_name), title(b.last_name)].filter(Boolean).join(" ") + (cred ? ", " + cred : "");
-    return {
-      npi: String(x.number || ""),
-      name,
-      last: title(b.last_name),
-      first: title(b.first_name),
+    rows.push({
+      npi: n,
+      name: [title(b.first_name), title(b.last_name)].filter(Boolean).join(" ") + (cred ? ", " + cred : ""),
+      last: title(b.last_name), first: title(b.first_name),
       specialty: clean(tax.desc),
-      address: title(loc.address_1),
-      city: title(loc.city),
-      state: clean(loc.state),
+      address: title(loc.address_1), city: title(loc.city), state: clean(loc.state),
       zip: clean(loc.postal_code).slice(0, 5),
-    };
-  }).filter((d) => !st || d.state === st);
+    });
+  }
   const score = (d) => (d.zip === zip ? 0 : d.zip.slice(0, 3) === zip.slice(0, 3) ? 1 : 2);
   rows.sort((a, b) => score(a) - score(b) || a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
   return json(rows.slice(0, 25));
 }
 
+// --- Humana public provider directory (free, no key, works nationally) -------
+const HUMANA = "https://fhir.humana.com/api";
+const FHIR = { headers: { Accept: "application/fhir+json" } };
+const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan)
+
+async function fhir(path) {
+  const r = await fetch(HUMANA + path + (path.includes("?") ? "&" : "?") + "_format=json", FHIR);
+  if (!r.ok) throw new Error("humana " + r.status);
+  return r.json();
+}
+
+// Medical Medicare networks a doctor (by NPI) belongs to. null = not in Humana.
+async function doctorNetworks(npi) {
+  const p = await fhir("/Practitioner?identifier=" + encodeURIComponent(npi));
+  if (!p.entry || !p.entry.length) return null;
+  const rb = await fhir("/PractitionerRole?practitioner=" + p.entry[0].resource.id + "&_count=50");
+  const nets = new Set();
+  for (const e of (rb.entry || [])) {
+    const R = e.resource;
+    if (!R || R.resourceType !== "PractitionerRole") continue;
+    for (const x of (R.extension || [])) {
+      if (x.url && x.url.includes("network-reference") && x.valueReference) {
+        const disp = (x.valueReference.display || "").toLowerCase();
+        if (/eyemed|vision|vsp|dental/.test(disp)) continue; // medical networks only
+        nets.add((x.valueReference.reference || "").split("/").pop());
+      }
+    }
+  }
+  return nets;
+}
+
+// Network org ids on a Humana plan (by contract id). null = not a Humana plan.
+async function planNetworks(planId) {
+  if (planId in PLAN_CACHE) return PLAN_CACHE[planId];
+  let result = null;
+  for (const id of [planId + "-2027", planId]) {
+    try {
+      const ip = await fhir("/InsurancePlan?identifier=" + encodeURIComponent(id));
+      if (ip.entry && ip.entry.length) {
+        result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
+        break;
+      }
+    } catch (e) { /* try next form */ }
+  }
+  PLAN_CACHE[planId] = result;
+  return result;
+}
+
 async function network(url) {
+  const npi = clean(url.searchParams.get("npi"));
   const plans = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
   const out = {};
-  // Not connected yet: answers "unknown" (the site shows "Verify with plan") until the Humana key is added.
-  for (const p of plans) out[p] = "unknown";
+  let docNets;
+  try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
+  await Promise.all(plans.map(async (p) => {
+    try {
+      const pn = await planNetworks(p);
+      if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
+      if (docNets === undefined) { out[p] = "unknown"; return; }
+      if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
+      out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
+    } catch (e) { out[p] = "unknown"; }
+  }));
   return json(out);
 }
 
