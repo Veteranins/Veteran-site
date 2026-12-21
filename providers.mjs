@@ -145,7 +145,38 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v14-uhcprobe2-2026-12-21T1525" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v15-uhcexplore-2026-12-21T1530" });
+    if (url.pathname.endsWith("/uhcexplore")) {
+      const UB = "https://flex.optum.com/fhirpublic/R4";
+      const npi = clean(url.searchParams.get("npi")) || "1376886614";
+      const plan = clean(url.searchParams.get("plan")) || "R0759-002-000";
+      const H = { headers: { Accept: "application/fhir+json" } };
+      const g = async (u) => { try { const r = await fetch(UB + u, H); return r.ok ? await r.json() : { _status: r.status }; } catch (e) { return { _err: String(e).slice(0,60) }; } };
+      const out = {};
+      const p = await g("/Practitioner?identifier=" + encodeURIComponent(npi));
+      out.practitioner_total = p.total; out.practitioner_entries = (p.entry||[]).length;
+      const pid = p.entry && p.entry[0] && p.entry[0].resource && p.entry[0].resource.id;
+      out.practitioner_id = pid;
+      if (pid) {
+        const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=50");
+        out.role_entries = (rb.entry||[]).length;
+        out.role_networks = [];
+        for (const e of (rb.entry||[])) {
+          const R = e.resource; if (!R || R.resourceType!=="PractitionerRole") continue;
+          for (const x of (R.extension||[])) {
+            if (x.url && x.url.toLowerCase().includes("network") && x.valueReference)
+              out.role_networks.push({ disp: x.valueReference.display, ref: x.valueReference.reference });
+          }
+          if (R.network) for (const n of R.network) out.role_networks.push({ disp: n.display, ref: n.reference, _fromNetworkField:true });
+        }
+      }
+      for (const pid2 of [plan + "-2027", plan]) {
+        const ip = await g("/InsurancePlan?identifier=" + encodeURIComponent(pid2));
+        if (ip.entry && ip.entry.length) { out.plan_tried = pid2; out.plan_networks = (ip.entry[0].resource.network||[]).map(n=>({disp:n.display,ref:n.reference})); break; }
+        else out["plan_miss_"+pid2] = ip.total!==undefined?("total="+ip.total):(ip._status||ip._err||"none");
+      }
+      return json(out);
+    }
     if (url.pathname.endsWith("/uhcprobe")) {
       const npi = clean(url.searchParams.get("npi")) || "1376886614";
       const cands = [
