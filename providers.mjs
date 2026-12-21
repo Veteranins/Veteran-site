@@ -205,22 +205,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/probe")) {
-      const target = clean(url.searchParams.get("url"));
-      const cid = clean(url.searchParams.get("cid"));
-      const okHost = /^https:\/\/[a-z0-9.-]*(bcbsfl\.com|floridablue\.com|aetna\.com|cvshealth\.com|optum\.com|humana\.com)\//i.test(target);
-      if (!okHost) return json({ error: "host not allowed" });
-      try {
-        const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
-        const h = { Accept: "application/fhir+json" };
-        if (cid) h["X-IBM-Client-Id"] = cid;
-        const r = await fetch(target, { headers: h, signal: c.signal });
-        clearTimeout(t);
-        const txt = (await r.text()).slice(0, 200);
-        return json({ status: r.status, body: txt });
-      } catch (e) { return json({ status: "ERR", body: String(e).slice(0, 120) }); }
-    }
-    if (url.pathname.endsWith("/version")) return json({ v: "v27-probe15-2026-12-21T1700" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v28-cleanup-2026-12-21T1710" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
