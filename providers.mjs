@@ -145,16 +145,21 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v21-uhc-explore-live-2026-12-21T1610" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v22-uhc-plans-2026-12-21T1615" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
       const what = clean(url.searchParams.get("what")) || "plans";
       const H = { headers: { Accept: "application/fhir+json" } };
-      const g = async (u) => { const c=new AbortController(); const t=setTimeout(()=>c.abort(),6000); try { const r = await fetch(UB + u, {...H, signal:c.signal}); const ok=r.ok; const j= ok?await r.json():{_status:r.status}; return j; } finally { clearTimeout(t); } };
+      const g = async (u) => { const c=new AbortController(); const t=setTimeout(()=>c.abort(),12000); try { const r = await fetch(UB + u, {...H, signal:c.signal}); const ok=r.ok; const j= ok?await r.json():{_status:r.status}; return j; } finally { clearTimeout(t); } };
       try {
         if (what === "plans") {
-          const ipl = await g("/InsurancePlan?_count=5");
-          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ id:e.resource.id, name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>i.value), nets:(e.resource.network||[]).length })) });
+          const ipl = await g("/InsurancePlan?_count=3");
+          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>({sys:i.system,val:i.value})), net0:((e.resource.network||[])[0]||{}).reference, netcount:(e.resource.network||[]).length })) });
+        }
+        if (what === "planbyname") {
+          const nm = clean(url.searchParams.get("name")) || "AARP";
+          const ipl = await g("/InsurancePlan?name=" + encodeURIComponent(nm) + "&_count=3");
+          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>i.value), netcount:(e.resource.network||[]).length, net0:((e.resource.network||[])[0]||{}).reference })) });
         }
         if (what === "pract") {
           const fam = clean(url.searchParams.get("family")) || "Patel";
