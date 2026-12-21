@@ -145,39 +145,36 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v15-uhcexplore-2026-12-21T1530" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v16-uhcexplore2-2026-12-21T1535" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
-      const npi = clean(url.searchParams.get("npi")) || "1376886614";
-      const plan = clean(url.searchParams.get("plan")) || "R0759-002-000";
+      const fam = clean(url.searchParams.get("family")) || "Smith";
       const H = { headers: { Accept: "application/fhir+json" } };
       const g = async (u) => { try { const r = await fetch(UB + u, H); return r.ok ? await r.json() : { _status: r.status }; } catch (e) { return { _err: String(e).slice(0,60) }; } };
       const out = {};
-      const p = await g("/Practitioner?identifier=" + encodeURIComponent(npi));
-      out.practitioner_total = p.total; out.practitioner_entries = (p.entry||[]).length;
-      const pid = p.entry && p.entry[0] && p.entry[0].resource && p.entry[0].resource.id;
-      out.practitioner_id = pid;
+      // sample InsurancePlans
+      const ipl = await g("/InsurancePlan?_count=8");
+      out.insuranceplan_total = ipl.total;
+      out.insuranceplans = (ipl.entry||[]).map(e=>({ id:e.resource.id, name:e.resource.name, identifiers:(e.resource.identifier||[]).map(i=>i.value), networks:(e.resource.network||[]).length }));
+      // search practitioner by family name
+      const ps = await g("/Practitioner?family=" + encodeURIComponent(fam) + "&_count=3");
+      out.pract_search_total = ps.total;
+      const pid = ps.entry && ps.entry[0] && ps.entry[0].resource.id;
+      out.sample_pract_id = pid;
+      out.sample_pract_npi = pid && (ps.entry[0].resource.identifier||[]).map(i=>i.value);
       if (pid) {
-        const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=50");
+        const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=10");
         out.role_entries = (rb.entry||[]).length;
-        out.role_networks = [];
-        for (const e of (rb.entry||[])) {
-          const R = e.resource; if (!R || R.resourceType!=="PractitionerRole") continue;
-          for (const x of (R.extension||[])) {
-            if (x.url && x.url.toLowerCase().includes("network") && x.valueReference)
-              out.role_networks.push({ disp: x.valueReference.display, ref: x.valueReference.reference });
-          }
-          if (R.network) for (const n of R.network) out.role_networks.push({ disp: n.display, ref: n.reference, _fromNetworkField:true });
+        const nets = [];
+        for (const e of (rb.entry||[])) { const R=e.resource; if(!R||R.resourceType!=="PractitionerRole")continue;
+          for (const x of (R.extension||[])) if (x.url&&x.url.toLowerCase().includes("network")&&x.valueReference) nets.push({disp:x.valueReference.display,ref:x.valueReference.reference});
+          for (const n of (R.network||[])) nets.push({disp:n.display,ref:n.reference,_nf:true});
         }
-      }
-      for (const pid2 of [plan + "-2027", plan]) {
-        const ip = await g("/InsurancePlan?identifier=" + encodeURIComponent(pid2));
-        if (ip.entry && ip.entry.length) { out.plan_tried = pid2; out.plan_networks = (ip.entry[0].resource.network||[]).map(n=>({disp:n.display,ref:n.reference})); break; }
-        else out["plan_miss_"+pid2] = ip.total!==undefined?("total="+ip.total):(ip._status||ip._err||"none");
+        out.role_networks = nets.slice(0,12);
       }
       return json(out);
     }
-    if (url.pathname.endsWith("/uhcprobe")) {
+    if (url.pathname.endsWith("/uhcprobe")) {    if (url.pathname.endsWith("/uhcprobe")) {
       const npi = clean(url.searchParams.get("npi")) || "1376886614";
       const cands = [
         "https://flex.optum.com/fhirpublic/R4/Practitioner?identifier=" + npi,
