@@ -145,7 +145,30 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v12-null-is-out-2026-12-21T1510" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v13-uhcprobe-2026-12-21T1520" });
+    if (url.pathname.endsWith("/uhcprobe")) {
+      const npi = clean(url.searchParams.get("npi")) || "1376886614";
+      const cands = [
+        "https://api.uhc.com/fhir/R4/Practitioner?identifier=" + npi,
+        "https://public.fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
+        "https://public-fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
+        "https://api.uhc.com/api/public/fhir/R4/Practitioner?identifier=" + npi,
+        "https://api.uhc.com/public/fhir/R4/Practitioner?identifier=" + npi,
+        "https://fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
+        "https://public.fhir.optum.com/R4/Practitioner?identifier=" + npi,
+      ];
+      const out = {};
+      await Promise.all(cands.map(async (u) => {
+        try {
+          const c = new AbortController(); const t = setTimeout(() => c.abort(), 5000);
+          const r = await fetch(u, { headers: { Accept: "application/fhir+json" }, signal: c.signal });
+          clearTimeout(t);
+          const txt = (await r.text()).slice(0, 120);
+          out[u] = { status: r.status, body: txt };
+        } catch (e) { out[u] = { status: "ERR", body: String(e).slice(0, 80) }; }
+      }));
+      return json(out);
+    }
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
