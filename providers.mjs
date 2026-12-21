@@ -145,7 +145,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v20-pipeline-test-2026-12-21T1600" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v21-uhc-explore-live-2026-12-21T1610" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
       const what = clean(url.searchParams.get("what")) || "plans";
