@@ -68,7 +68,7 @@ const HUMANA = "https://fhir.humana.com/api";
 const FHIR = { headers: { Accept: "application/fhir+json" } };
 const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan). Persists across warm invocations.
 
-async function fhir(path, ms = 2500) {
+async function fhir(path, ms = 1800) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
@@ -102,15 +102,12 @@ async function doctorNetworks(npi) {
 async function planNetworks(planId) {
   if (planId in PLAN_CACHE) return PLAN_CACHE[planId];
   let result = null;
-  for (const id of [planId + "-2027", planId]) {
-    try {
-      const ip = await fhir("/InsurancePlan?identifier=" + encodeURIComponent(id));
-      if (ip.entry && ip.entry.length) {
-        result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
-        break;
-      }
-    } catch (e) { /* try next form */ }
-  }
+  try {
+    const ip = await fhir("/InsurancePlan?identifier=" + encodeURIComponent(planId + "-2027"));
+    if (ip.entry && ip.entry.length) {
+      result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
+    }
+  } catch (e) { /* leave null */ }
   PLAN_CACHE[planId] = result;
   return result;
 }
@@ -133,7 +130,7 @@ async function network(url) {
   try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
   // All plan lookups run together, each self-capped by fhir()'s AbortController, and we
   // await them all so nothing is left pending when we return.
-  await Promise.all(plans.map(async (p) => {
+  await pool(plans, 5, async (p) => {
     try {
       const pn = await planNetworks(p);
       if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
@@ -141,23 +138,14 @@ async function network(url) {
       if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
       out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
     } catch (e) { out[p] = "unknown"; }
-  }));
+  });
   return json(out);
 }
 
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v9-harvester-2026-12-21T1420" });
-    if (url.pathname.endsWith("/netsof")) {
-      const ps = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
-      const o = {};
-      await Promise.all(ps.map(async (p) => {
-        try { const n = await planNetworks(p); o[p] = n === null ? null : [...n]; }
-        catch (e) { o[p] = "err"; }
-      }));
-      return json(o);
-    }
+    if (url.pathname.endsWith("/version")) return json({ v: "v10-single-pool5-1800-2026-12-21T1425" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
