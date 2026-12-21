@@ -145,34 +145,38 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v18-explore-timeout-2026-12-21T1545" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v19-explore-single-2026-12-21T1550" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
-      const fam = clean(url.searchParams.get("family")) || "Smith";
+      const what = clean(url.searchParams.get("what")) || "plans";
       const H = { headers: { Accept: "application/fhir+json" } };
-      const g = async (u) => { try { const c=new AbortController(); const t=setTimeout(()=>c.abort(),5000); const r = await fetch(UB + u, {...H, signal:c.signal}); clearTimeout(t); return r.ok ? await r.json() : { _status: r.status }; } catch (e) { return { _err: String(e).slice(0,60) }; } };
-      const out = {};
-      // sample InsurancePlans
-      const ipl = await g("/InsurancePlan?_count=8");
-      out.insuranceplan_total = ipl.total;
-      out.insuranceplans = (ipl.entry||[]).map(e=>({ id:e.resource.id, name:e.resource.name, identifiers:(e.resource.identifier||[]).map(i=>i.value), networks:(e.resource.network||[]).length }));
-      // search practitioner by family name
-      const ps = await g("/Practitioner?family=" + encodeURIComponent(fam) + "&_count=3");
-      out.pract_search_total = ps.total;
-      const pid = ps.entry && ps.entry[0] && ps.entry[0].resource.id;
-      out.sample_pract_id = pid;
-      out.sample_pract_npi = pid && (ps.entry[0].resource.identifier||[]).map(i=>i.value);
-      if (pid) {
-        const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=10");
-        out.role_entries = (rb.entry||[]).length;
-        const nets = [];
-        for (const e of (rb.entry||[])) { const R=e.resource; if(!R||R.resourceType!=="PractitionerRole")continue;
-          for (const x of (R.extension||[])) if (x.url&&x.url.toLowerCase().includes("network")&&x.valueReference) nets.push({disp:x.valueReference.display,ref:x.valueReference.reference});
-          for (const n of (R.network||[])) nets.push({disp:n.display,ref:n.reference,_nf:true});
+      const g = async (u) => { const c=new AbortController(); const t=setTimeout(()=>c.abort(),6000); try { const r = await fetch(UB + u, {...H, signal:c.signal}); const ok=r.ok; const j= ok?await r.json():{_status:r.status}; return j; } finally { clearTimeout(t); } };
+      try {
+        if (what === "plans") {
+          const ipl = await g("/InsurancePlan?_count=5");
+          return json({ total: ipl.total, plans: (ipl.entry||[]).map(e=>({ id:e.resource.id, name:e.resource.name, ids:(e.resource.identifier||[]).map(i=>i.value), nets:(e.resource.network||[]).length })) });
         }
-        out.role_networks = nets.slice(0,12);
-      }
-      return json(out);
+        if (what === "pract") {
+          const fam = clean(url.searchParams.get("family")) || "Patel";
+          const ps = await g("/Practitioner?family=" + encodeURIComponent(fam) + "&_count=2");
+          const e0 = ps.entry && ps.entry[0] && ps.entry[0].resource;
+          return json({ total: ps.total, id: e0&&e0.id, npi:(e0&&e0.identifier||[]).map(i=>i.value), name:e0&&e0.name });
+        }
+        if (what === "roles") {
+          const pid = clean(url.searchParams.get("pid"));
+          const rb = await g("/PractitionerRole?practitioner=" + encodeURIComponent(pid) + "&_count=10");
+          const nets=[]; for (const e of (rb.entry||[])){const R=e.resource; if(!R||R.resourceType!=="PractitionerRole")continue;
+            for (const x of (R.extension||[])) if(x.url&&x.url.toLowerCase().includes("network")&&x.valueReference) nets.push({d:x.valueReference.display,r:x.valueReference.reference});
+            for (const n of (R.network||[])) nets.push({d:n.display,r:n.reference,nf:1}); }
+          return json({ role_entries:(rb.entry||[]).length, networks:nets.slice(0,15) });
+        }
+        if (what === "plan") {
+          const pid = clean(url.searchParams.get("plan"));
+          const ip = await g("/InsurancePlan?identifier=" + encodeURIComponent(pid));
+          return json({ total: ip.total, networks:(ip.entry&&ip.entry[0]?ip.entry[0].resource.network:[]||[]).map(n=>({d:n.display,r:n.reference})) });
+        }
+        return json({ error: "unknown what" });
+      } catch (e) { return json({ error: String(e).slice(0,100) }, 200); }
     }
     if (url.pathname.endsWith("/uhcprobe")) {
       const npi = clean(url.searchParams.get("npi")) || "1376886614";
