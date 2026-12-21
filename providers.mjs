@@ -131,7 +131,7 @@ async function network(url) {
   for (const p of plans) out[p] = "unknown"; // default: never return an empty object
   // Hard overall deadline so the function always responds (and never gets killed mid-run).
   let done = false;
-  const deadline = new Promise((res) => setTimeout(res, 8500));
+  const deadline = new Promise((res) => setTimeout(res, 6000));
   const work = (async () => {
     let docNets;
     try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
