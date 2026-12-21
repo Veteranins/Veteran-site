@@ -68,7 +68,7 @@ const HUMANA = "https://fhir.humana.com/api";
 const FHIR = { headers: { Accept: "application/fhir+json" } };
 const PLAN_CACHE = {}; // plan contract id -> Set(network org ids) | null (= not a Humana plan). Persists across warm invocations.
 
-async function fhir(path, ms = 4000) {
+async function fhir(path, ms = 2500) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
@@ -129,32 +129,26 @@ async function network(url) {
   const plans = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
   const out = {};
   for (const p of plans) out[p] = "unknown"; // default: never return an empty object
-  // Hard overall deadline so the function always responds (and never gets killed mid-run).
-  let done = false;
-  const deadline = new Promise((res) => setTimeout(res, 6000));
-  const work = (async () => {
-    let docNets;
-    try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
-    await pool(plans, 6, async (p) => {
-      if (done) return;
-      try {
-        const pn = await planNetworks(p);
-        if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
-        if (docNets === undefined) { out[p] = "unknown"; return; }
-        if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
-        out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
-      } catch (e) { out[p] = "unknown"; }
-    });
-  })();
-  await Promise.race([work, deadline]);
-  done = true;
+  let docNets;
+  try { docNets = await doctorNetworks(npi); } catch (e) { docNets = undefined; }
+  // All plan lookups run together, each self-capped by fhir()'s AbortController, and we
+  // await them all so nothing is left pending when we return.
+  await Promise.all(plans.map(async (p) => {
+    try {
+      const pn = await planNetworks(p);
+      if (pn === null) { out[p] = "unknown"; return; }   // not a Humana plan (other carrier)
+      if (docNets === undefined) { out[p] = "unknown"; return; }
+      if (docNets === null) { out[p] = "out"; return; }  // doctor not contracted with Humana
+      out[p] = [...docNets].some((n) => pn.has(n)) ? "in" : "out";
+    } catch (e) { out[p] = "unknown"; }
+  }));
   return json(out);
 }
 
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v7-deadline6s-2026-12-21T1410" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v8-awaitall-2500-2026-12-21T1415" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
