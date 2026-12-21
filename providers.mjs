@@ -148,7 +148,16 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v8-awaitall-2500-2026-12-21T1415" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v9-harvester-2026-12-21T1420" });
+    if (url.pathname.endsWith("/netsof")) {
+      const ps = clean(url.searchParams.get("plans")).split(",").filter(Boolean);
+      const o = {};
+      await Promise.all(ps.map(async (p) => {
+        try { const n = await planNetworks(p); o[p] = n === null ? null : [...n]; }
+        catch (e) { o[p] = "err"; }
+      }));
+      return json(o);
+    }
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
