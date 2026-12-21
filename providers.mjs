@@ -145,17 +145,17 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v13-uhcprobe-2026-12-21T1520" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v14-uhcprobe2-2026-12-21T1525" });
     if (url.pathname.endsWith("/uhcprobe")) {
       const npi = clean(url.searchParams.get("npi")) || "1376886614";
       const cands = [
-        "https://api.uhc.com/fhir/R4/Practitioner?identifier=" + npi,
-        "https://public.fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
-        "https://public-fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
-        "https://api.uhc.com/api/public/fhir/R4/Practitioner?identifier=" + npi,
-        "https://api.uhc.com/public/fhir/R4/Practitioner?identifier=" + npi,
-        "https://fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
-        "https://public.fhir.optum.com/R4/Practitioner?identifier=" + npi,
+        "https://flex.optum.com/fhirpublic/R4/Practitioner?identifier=" + npi,
+        "https://flex.optum.com/fhirpublic2025/R4/Practitioner?identifier=" + npi,
+        "https://flex.optum.com/fhirpublic/uhc/R4/Practitioner?identifier=" + npi,
+        "https://flexinterop.optum.com/uhc/fhirpublic/R4/Practitioner?identifier=" + npi,
+        "https://flexinterop.optum.com/fhirpublic/uhc/R4/Practitioner?identifier=" + npi,
+        "https://uhc.fhir.flex.optum.com/R4/Practitioner?identifier=" + npi,
+        "https://flex.optum.com/fhirpublic/R4/metadata",
       ];
       const out = {};
       await Promise.all(cands.map(async (u) => {
