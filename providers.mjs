@@ -145,7 +145,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v16-uhcexplore2-2026-12-21T1535" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v17-fix-syntax-2026-12-21T1540" });
     if (url.pathname.endsWith("/uhcexplore")) {
       const UB = "https://flex.optum.com/fhirpublic/R4";
       const fam = clean(url.searchParams.get("family")) || "Smith";
@@ -174,7 +174,7 @@ export default async (req) => {
       }
       return json(out);
     }
-    if (url.pathname.endsWith("/uhcprobe")) {    if (url.pathname.endsWith("/uhcprobe")) {
+    if (url.pathname.endsWith("/uhcprobe")) {
       const npi = clean(url.searchParams.get("npi")) || "1376886614";
       const cands = [
         "https://flex.optum.com/fhirpublic/R4/Practitioner?identifier=" + npi,
