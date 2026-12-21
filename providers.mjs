@@ -143,14 +143,20 @@ async function uhcPractitionerIds(npi) {
 async function uhcInNetwork(pracIds, planNets) {
   const combos = [];
   for (const org of planNets) for (const pid of pracIds) combos.push({ org, pid });
-  const hits = await Promise.all(combos.map(async ({ org, pid }) => {
-    try {
-      const rb = await ufhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
-        "&network=Organization/" + encodeURIComponent(org) + "&_count=1");
-      return rb && typeof rb.total === "number" && rb.total > 0;
-    } catch (e) { return false; }
-  }));
-  return hits.some(Boolean);
+  if (!combos.length) return false;
+  // Resolve true as soon as any combo matches; false once all have finished.
+  // The matching query is noticeably slower from the server, so allow more time.
+  return await new Promise((resolve) => {
+    let pending = combos.length;
+    combos.forEach(async ({ org, pid }) => {
+      try {
+        const rb = await ufhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
+          "&network=Organization/" + encodeURIComponent(org) + "&_count=1", 6000);
+        if (rb && typeof rb.total === "number" && rb.total > 0) return resolve(true);
+      } catch (e) { /* timeout or error -> treat as miss */ }
+      if (--pending === 0) resolve(false);
+    });
+  });
 }
 // Network org ids on a UHC plan. UHC's InsurancePlan identifier is the contract id with dashes removed.
 async function uhcPlanNetworks(planId) {
@@ -213,46 +219,18 @@ async function network(url) {
   })();
   // Safety net: always return within budget, even if a carrier's directory is slow.
   let to;
-  const deadline = new Promise((r) => { to = setTimeout(r, 8000); });
+  const deadline = new Promise((r) => { to = setTimeout(r, 9000); });
   await Promise.race([run, deadline]);
   clearTimeout(to);
-  return json(out);
-}
-
-async function uhcDebug(url) {
-  const npi = clean(url.searchParams.get("npi"));
-  const planId = clean(url.searchParams.get("plan")) || "H2406-130-000";
-  const t0 = Date.now();
-  const out = { npi, planId };
-  try {
-    const pids = await uhcPractitionerIds(npi);
-    out.pids = pids;
-    const planNets = await uhcPlanNetworks(planId);
-    out.planNets = planNets ? [...planNets] : planNets;
-    if (pids && planNets) {
-      const combos = [];
-      for (const org of [...planNets]) for (const pid of pids) combos.push({ org, pid });
-      out.combos = await Promise.all(combos.map(async ({ org, pid }) => {
-        const s = Date.now();
-        try {
-          const rb = await ufhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
-            "&network=Organization/" + encodeURIComponent(org) + "&_count=1");
-          return { pid: pid.slice(0, 8), org: org.slice(0, 8), total: rb && rb.total, rt: rb && rb.resourceType, ms: Date.now() - s };
-        } catch (e) { return { pid: pid.slice(0, 8), org: org.slice(0, 8), err: String(e).slice(0, 70), ms: Date.now() - s }; }
-      }));
-    }
-  } catch (e) { out.err = String(e).slice(0, 140); }
-  out.totalMs = Date.now() - t0;
   return json(out);
 }
 
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v30-uhc-debug-2026-12-21T1820" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v31-uhc-fixed-2026-12-21T1825" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
-    if (url.pathname.endsWith("/uhcdebug")) return await uhcDebug(url);
     return json({ error: "not found" }, 404);
   } catch (e) {
     return json({ error: String(e) }, 500);
