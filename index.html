@@ -2752,8 +2752,17 @@ async function lookupDoctors(q){
 async function checkNetwork(d){
  if(!PROVIDER_API||!d.npi)return;
  const z0=sunfireZip(), d0=flPlansForZip(z0)||PLAN_DATA[z0];if(!d0)return;
- const checkable=d0.ma.filter(p=>/humana/i.test(p.carrier)||/united/i.test(p.carrier));if(!checkable.length)return;const plans=checkable.map(p=>p.id+'~'+(/humana/i.test(p.carrier)?'humana':'uhc')).join(',');
- try{const r=await fetch(`${PROVIDER_API}/network?npi=${encodeURIComponent(d.npi)}&plans=${plans}`);if(r.ok){NET[d.npi]=await r.json();if(S.step===8)renderResults()}}catch(e){console.warn('Network check failed',e)}
+ const groups={humana:[],uhc:[]};
+ d0.ma.forEach(p=>{if(/humana/i.test(p.carrier))groups.humana.push(p.id);else if(/united/i.test(p.carrier))groups.uhc.push(p.id)});
+ NET[d.npi]=NET[d.npi]||{};
+ Object.keys(groups).forEach(carrier=>{
+  const ids=groups[carrier];if(!ids.length)return;
+  const plans=ids.map(id=>id+'~'+carrier).join(',');
+  fetch(`${PROVIDER_API}/network?npi=${encodeURIComponent(d.npi)}&plans=${plans}`)
+   .then(r=>r.ok?r.json():null)
+   .then(res=>{if(res){Object.assign(NET[d.npi],res);if(S.step===8)renderResults()}})
+   .catch(e=>console.warn('Network check failed',carrier,e));
+ });
 }
 
 // Sample network data for the test (from each practice's own website, checked 11/11/2026). At launch, Humana results come from the Humana Provider Directory API.

@@ -115,7 +115,7 @@ async function planNetworks(planId) {
 // --- UnitedHealthcare / Optum public provider directory (free, no key) -----
 const UHC = "https://flex.optum.com/fhirpublic/R4";
 const UHC_PLAN_CACHE = {};
-async function ufhir(path, ms = 3500) {
+async function ufhir(path, ms = 2500) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
@@ -181,25 +181,31 @@ async function network(url) {
   for (const it of items) out[it.id] = "unknown";
   const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
   const isHum = (c) => c.includes("humana");
-  // Fetch each doctor's networks once per carrier that we actually need.
-  const [humNets, uhcNets] = await Promise.all([
-    items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
-    items.some((it) => isUHC(it.carrier)) ? uhcDoctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
-  ]);
-  await pool(items, 5, async (it) => {
-    try {
-      if (isHum(it.carrier)) out[it.id] = resolveStatus(humNets, await planNetworks(it.id));
-      else if (isUHC(it.carrier)) out[it.id] = resolveStatus(uhcNets, await uhcPlanNetworks(it.id));
-      else out[it.id] = "unknown";
-    } catch (e) { out[it.id] = "unknown"; }
-  });
+  const run = (async () => {
+    const [humNets, uhcNets] = await Promise.all([
+      items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
+      items.some((it) => isUHC(it.carrier)) ? uhcDoctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
+    ]);
+    await pool(items, 6, async (it) => {
+      try {
+        if (isHum(it.carrier)) out[it.id] = resolveStatus(humNets, await planNetworks(it.id));
+        else if (isUHC(it.carrier)) out[it.id] = resolveStatus(uhcNets, await uhcPlanNetworks(it.id));
+        else out[it.id] = "unknown";
+      } catch (e) { out[it.id] = "unknown"; }
+    });
+  })();
+  // Safety net: always return within budget, even if a carrier's directory is slow.
+  let to;
+  const deadline = new Promise((r) => { to = setTimeout(r, 8000); });
+  await Promise.race([run, deadline]);
+  clearTimeout(to);
   return json(out);
 }
 
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v24-uhc-parallel-2026-12-21T1630" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v25-split-deadline-2026-12-21T1640" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
