@@ -154,6 +154,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
+    if (url.pathname.endsWith("/version")) return json({ v: "v7-deadline6s-2026-12-21T1410" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
