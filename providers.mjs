@@ -171,6 +171,62 @@ async function uhcPlanNetworks(planId) {
   return result;
 }
 
+// --- Florida Blue public provider directory (free, open; Da Vinci PDex Plan-Net) ---
+// Their gateway is slow from a browser; test whether it answers from the server.
+const FLB = "https://api.bcbsfl.com/pd/R4";
+const FLB_HDR = { Accept: "application/fhir+json", "X-IBM-Client-Id": "327c81009ea65818eab6ea58e5fddeac" };
+const FLB_PLAN_CACHE = {}, FLB_PID_CACHE = {};
+async function ffhir(path, ms = 7000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(FLB + path, { headers: FLB_HDR, signal: c.signal });
+    if (!r.ok) throw new Error("flb " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function flbPractitionerIds(npi) {
+  if (npi in FLB_PID_CACHE) return FLB_PID_CACHE[npi];
+  let ids;
+  try {
+    const p = await ffhir("/Practitioner?identifier=" + encodeURIComponent(npi));
+    ids = (p.entry && p.entry.length) ? p.entry.map((e) => e.resource && e.resource.id).filter(Boolean) : null;
+  } catch (e) { ids = undefined; }
+  if (ids !== undefined) FLB_PID_CACHE[npi] = ids;
+  return ids;
+}
+async function flbInNetwork(pracIds, planNets) {
+  const combos = [];
+  for (const org of planNets) for (const pid of pracIds) combos.push({ org, pid });
+  if (!combos.length) return false;
+  return await new Promise((resolve) => {
+    let pending = combos.length;
+    combos.forEach(async ({ org, pid }) => {
+      try {
+        const rb = await ffhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
+          "&network=Organization/" + encodeURIComponent(org) + "&_count=1", 7000);
+        if (rb && typeof rb.total === "number" && rb.total > 0) return resolve(true);
+      } catch (e) { /* miss */ }
+      if (--pending === 0) resolve(false);
+    });
+  });
+}
+async function flbPlanNetworks(planId) {
+  if (planId in FLB_PLAN_CACHE) return FLB_PLAN_CACHE[planId];
+  let result = null;
+  for (const idv of [planId, planId.replace(/-/g, ""), planId + "-2027"]) {
+    try {
+      const ip = await ffhir("/InsurancePlan?identifier=" + encodeURIComponent(idv));
+      if (ip.entry && ip.entry.length) {
+        result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
+        break;
+      }
+    } catch (e) { /* try next id form */ }
+  }
+  if (result !== null) FLB_PLAN_CACHE[planId] = result;
+  return result;
+}
+
 // Decide in/out/unknown from a doctor's network set and a plan's network set.
 function resolveStatus(docNets, planNets) {
   if (planNets === null) return "unknown";       // plan not found in this carrier's directory
@@ -198,10 +254,12 @@ async function network(url) {
   for (const it of items) out[it.id] = "unknown";
   const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
   const isHum = (c) => c.includes("humana");
+  const isFLB = (c) => c.includes("florida") || c.includes("blue") || c.includes("fblue") || c.includes("bcbs");
   const run = (async () => {
-    const [humNets, uhcPids] = await Promise.all([
+    const [humNets, uhcPids, flbPids] = await Promise.all([
       items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
       items.some((it) => isUHC(it.carrier)) ? uhcPractitionerIds(npi).catch(() => undefined) : Promise.resolve(undefined),
+      items.some((it) => isFLB(it.carrier)) ? flbPractitionerIds(npi).catch(() => undefined) : Promise.resolve(undefined),
     ]);
     await pool(items, 6, async (it) => {
       try {
@@ -212,6 +270,13 @@ async function network(url) {
           else if (uhcPids === undefined) out[it.id] = "unknown";
           else if (!uhcPids || uhcPids.length === 0) out[it.id] = "out";
           else out[it.id] = (await uhcInNetwork(uhcPids, [...planNets])) ? "in" : "out";
+        }
+        else if (isFLB(it.carrier)) {
+          const planNets = await flbPlanNetworks(it.id);
+          if (planNets === null) out[it.id] = "unknown";
+          else if (flbPids === undefined) out[it.id] = "unknown";
+          else if (!flbPids || flbPids.length === 0) out[it.id] = "out";
+          else out[it.id] = (await flbInNetwork(flbPids, [...planNets])) ? "in" : "out";
         }
         else out[it.id] = "unknown";
       } catch (e) { out[it.id] = "unknown"; }
@@ -228,7 +293,16 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v32-nocache-fail-2026-12-22T2030" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v33-flblue-2026-12-23" });
+    if (url.pathname.endsWith("/flbtest")) {
+      // Server-side reachability probe for Florida Blue. ?npi=... optional.
+      const npi = clean(url.searchParams.get("npi")) || "1104316256";
+      const t0 = Date.now();
+      try {
+        const p = await ffhir("/Practitioner?identifier=" + encodeURIComponent(npi), 9000);
+        return json({ ok: true, ms: Date.now() - t0, entries: (p.entry || []).length, total: p.total });
+      } catch (e) { return json({ ok: false, ms: Date.now() - t0, err: String(e) }); }
+    }
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
