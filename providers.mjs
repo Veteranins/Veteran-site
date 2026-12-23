@@ -284,7 +284,29 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v33-flblue-2026-12-23" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v34-humdiag-2026-12-23" });
+    if (url.pathname.endsWith("/humtest")) {
+      // Server-side diagnostic for the Humana directory. ?npi=... optional.
+      const npi = clean(url.searchParams.get("npi")) || "1104316256";
+      const out = {}; const t0 = Date.now();
+      try {
+        const p = await fhir("/Practitioner?identifier=" + encodeURIComponent(npi), 8000);
+        out.practitionerEntries = (p.entry || []).length;
+        out.practitionerId = p.entry && p.entry[0] && p.entry[0].resource && p.entry[0].resource.id;
+      } catch (e) { out.practitionerErr = String(e); }
+      try {
+        if (out.practitionerId) {
+          const rb = await fhir("/PractitionerRole?practitioner=" + out.practitionerId + "&_count=50", 8000);
+          out.roleEntries = (rb.entry || []).length;
+        }
+      } catch (e) { out.roleErr = String(e); }
+      try {
+        const ip = await fhir("/InsurancePlan?identifier=H7617-108-000-2027", 8000);
+        out.planEntries = (ip.entry || []).length;
+      } catch (e) { out.planErr = String(e); }
+      out.ms = Date.now() - t0;
+      return json(out);
+    }
     if (url.pathname.endsWith("/flbtest")) {
       // Server-side reachability probe for Florida Blue. ?npi=... optional.
       const npi = clean(url.searchParams.get("npi")) || "1104316256";
