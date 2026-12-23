@@ -2600,8 +2600,6 @@ body.e8 .eo-ar{color:#fff}
 .rd-count-some{background:#fff6e6;border-color:#f3dca6;color:#8b5a00}
 .rd-count-none{background:#fdecec;border-color:#f2c6c9;color:#b42318}
 .rd-count-wait{background:#f6f9fc;border-color:#e3e9ef;color:#6f7d8d}
-.rplan.fit-all{box-shadow:0 0 0 2px #16a34a,0 10px 26px rgba(22,163,74,.14)}
-.fit-banner{background:#16a34a;color:#fff;font-weight:900;font-size:13.5px;text-align:center;padding:8px 12px;border-radius:12px;margin-bottom:12px;letter-spacing:.2px}
 @media(max-width:700px){.doc-search-row{grid-template-columns:1fr 1fr}.doc-search-row .primary,.doc-search-row .ghost{grid-column:1/-1}}
 .doc-search-row label{min-width:0}.doc-search-row input{width:100%;min-width:0;box-sizing:border-box}
 .doc-manual .doc-search-row{grid-template-columns:1.4fr 1fr 1fr auto}
@@ -2926,8 +2924,7 @@ function planCard(p,zip,county,type){
  const tags=p.features.map(f=>`<span class="tag${f==='Part B giveback'?' giveback':''}">${esc(f)}</span>`).join('');
  const third=type==='MA'?`<div><small>Drug coverage</small><b>Not included</b></div>`:`<div><small>Drug deductible</small><b>${esc(p.drugDed||'—')}</b></div>`;
  const cc=/humana/i.test(p.carrier)?'c-humana':/careplus/i.test(p.carrier)?'c-careplus':/aetna/i.test(p.carrier)?'c-aetna':/united/i.test(p.carrier)?'c-uhc':/florida blue/i.test(p.carrier)?'c-fblue':/freedom/i.test(p.carrier)?'c-freedom':/devoted/i.test(p.carrier)?'c-devoted':/health first/i.test(p.carrier)?'c-hfirst':/healthspring/i.test(p.carrier)?'c-hspring':'c-generic';
- const fitAll=S.doctorList.length>0 && docInCount(p)===S.doctorList.length;
- return `<article class="rplan ${cc}${fitAll?' fit-all':''}">${fitAll?`<div class="fit-banner">\u2713 All your doctors are in network</div>`:''}<div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">${esc(p.carrier)}</span><h3>${esc(p.name.replace(/\s+[HR]\d{4}-\d{3}$/,''))}</h3></div><div class="pid">Plan ID ${esc(p.id)}</div></div><div class="rplan-premium"><b>${esc(p.premium)}</b><span>monthly premium</span></div></div>
+ return `<article class="rplan ${cc}"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">${esc(p.carrier)}</span><h3>${esc(p.name.replace(/\s+[HR]\d{4}-\d{3}$/,''))}</h3></div><div class="pid">Plan ID ${esc(p.id)}</div></div><div class="rplan-premium"><b>${esc(p.premium)}</b><span>monthly premium</span></div></div>
  ${benefitBoxes(p)||`<div class="rplan-stats"><div><small>Max out-of-pocket</small><b>${esc(p.moop)}</b></div><div><small>Primary care copay</small><b>${esc(p.pcp)}</b></div><div><small>Specialist copay</small><b>${esc(p.spec)}</b></div>${third}</div>`}
  ${doctorRow(p)}${PLAN_EXTRAS[p.id]?'':`<div class="rplan-foot"><div class="tags">${tags}</div>${''}`}${PLAN_EXTRAS[p.id]?`<div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>${esc(p.moop)}</b></span><span>Primary care <b>${esc(p.pcp)}</b></span><span>Specialist <b>${esc(p.spec)}</b></span><span>${type==='MA'?'<b>No drug coverage</b>':'Drug deductible <b>'+esc(p.drugDed||'—')+'</b>'}</span></div>`:''}<a class="primary sunfire-go rplan-enroll" data-sf-hash="${hash}" data-sf-enroll="${sfid&&sunfireForm(p)?'#/form/'+zip+'/'+county+'/'+type+'/'+sfid+'/'+sunfireForm(p)+'/1':''}" href="${SUNFIRE.purl}?zip=${zip}${hash}" target="_blank" rel="noopener">Enroll →</a></div></article>`;
 }
