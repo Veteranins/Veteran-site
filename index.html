@@ -2612,6 +2612,7 @@ body.e8 .eo-ar{color:#fff}
 .doc-opt{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit}
 .doc-opt:hover,.doc-opt:focus{background:#f1f6fb}
 .doc-opt b{display:block;color:var(--navy);font-size:15px}.doc-opt span{display:block;font-size:12.5px;color:#6f7d8d;margin-top:2px}
+.doc-opt .doc-spec{color:var(--blue);font-weight:800;font-size:13px}
 .doc-opt-manual{border-top:1px solid #edf1f5;border-radius:0 0 9px 9px}
 .doc-opt-manual b{color:#1d5d91}
 .doc-count{font-size:12px;font-weight:800;color:#6f7d8d;padding:6px 12px 4px;text-transform:uppercase;letter-spacing:.04em}
@@ -2735,7 +2736,7 @@ function showDocOptions(rows,q){
  if(!rows.length){
   box.innerHTML=`<div class="doc-none">No doctors found matching “${esc(typed)}” near you. Check the spelling or try just the last name.</div><button type="button" class="doc-opt doc-opt-manual" data-manual="1"><b>Still can't find them? Add “Dr. ${esc(typed)}” by name</b></button>`;
  }else{
-  box.innerHTML=`<div class="doc-count">${rows.length>=25?'Top 25 matches':rows.length+' match'+(rows.length===1?'':'es')} — pick your doctor</div>`+rows.map((d,i)=>`<button type="button" class="doc-opt" data-i="${i}"><b>${esc(d.name)}</b><span>${esc([d.specialty,[d.address,d.city].filter(Boolean).join(', ')+(d.zip?' '+d.zip:'')].filter(Boolean).join(' • '))}</span></button>`).join('');
+  box.innerHTML=`<div class="doc-count">${rows.length>=25?'Top 25 matches':rows.length+' match'+(rows.length===1?'':'es')} — pick your doctor</div>`+rows.map((d,i)=>`<button type="button" class="doc-opt" data-i="${i}"><b>${esc(d.name)}</b>${d.specialty?`<span class="doc-spec">${esc(d.specialty)}</span>`:''}<span>${esc([d.address,d.city].filter(Boolean).join(', ')+(d.zip?' '+d.zip:''))}</span></button>`).join('');
  }
  box.hidden=false;
  box.querySelectorAll('.doc-opt').forEach(b=>b.onmousedown=e=>{e.preventDefault();
@@ -2794,7 +2795,7 @@ function doctorRow(p){
 }
 (function(){const inp=document.getElementById('docQ');
  inp.addEventListener('input',()=>{const q=inp.value.trim();clearTimeout(docTimer);docStatus('');if(q.replace(/^dr\.?\s+/i,'').length<3){hideDocSuggest();return}docTimer=setTimeout(()=>lookupDoctors(q),300)});
- inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#docSuggest .doc-opt');if(f)f.dispatchEvent(new MouseEvent('mousedown'))}if(e.key==='Escape')hideDocSuggest()});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const opts=[...document.querySelectorAll('#docSuggest .doc-opt')];const real=opts.filter(b=>!b.dataset.manual);if(real.length===1)real[0].dispatchEvent(new MouseEvent('mousedown'));else if(real.length===0&&opts.length)opts[0].dispatchEvent(new MouseEvent('mousedown'));/* multiple matches: keep list open so the user picks the right doctor */}if(e.key==='Escape')hideDocSuggest()});
  inp.addEventListener('blur',()=>setTimeout(hideDocSuggest,150));
 })();
 
