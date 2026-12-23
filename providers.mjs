@@ -298,10 +298,21 @@ export default async (req) => {
           return { label, status: r.status, ct: r.headers.get("content-type"), loc: r.headers.get("location"), body, ms: Date.now() - t0 };
         } catch (e) { return { label, err: String(e), ms: Date.now() - t0 }; }
       };
+      const H = { Accept: "application/fhir+json", "User-Agent": UA };
+      const follow = async (label, u) => {
+        const t0 = Date.now();
+        try {
+          const r = await fetch(u, { headers: H });
+          let body = ""; try { body = (await r.text()).slice(0, 60).replace(/\s+/g, " "); } catch (e) {}
+          return { label, status: r.status, ct: r.headers.get("content-type"), finalUrl: r.url, body, ms: Date.now() - t0 };
+        } catch (e) { return { label, err: String(e), ms: Date.now() - t0 }; }
+      };
+      const q = "?identifier=" + encodeURIComponent(npi);
       const out = [];
-      out.push(await probe("plain", base, { Accept: "application/fhir+json" }));
-      out.push(await probe("format", base + "&_format=json", { Accept: "application/fhir+json" }));
-      out.push(await probe("ua", base, { Accept: "application/fhir+json", "User-Agent": UA }));
+      out.push(await follow("fhir.humana", "https://fhir.humana.com/api/Practitioner" + q));
+      out.push(await follow("developers.humana", "https://developers.humana.com/api/Practitioner" + q));
+      out.push(await follow("metadata", "https://fhir.humana.com/api/metadata"));
+      out.push(await follow("sandbox", "https://sandbox-fhir.humana.com/api/Practitioner" + q));
       return json(out);
     }
     if (url.pathname.endsWith("/flbtest")) {
