@@ -1,0 +1,546 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compliant count options</title><style>
+:root{
+  --navy:#0d2f55;--navy2:#08223f;--blue:#256bc6;--sky:#eef6fd;--red:#c7363d;
+  --ink:#1c2b3d;--muted:#6f7d8d;--line:#dfe7ee;--soft:#f6f9fc;--green:#16724a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;color:var(--ink);background:#fff}
+button,input{font:inherit}
+a{text-decoration:none;color:inherit}
+.shell{max-width:1180px;margin:auto;padding:0 28px}
+
+/* header */
+.topbar{background:var(--navy2);color:#dce8f5;font-size:12px}
+.topbar .shell{height:34px;display:flex;justify-content:space-between;align-items:center}
+header{background:#fff;border-bottom:1px solid #e7edf3;position:sticky;top:0;z-index:40}
+.nav{height:78px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;color:var(--navy)}
+.brand img{height:61px;width:auto}
+.brand-copy{line-height:1.05}
+.brand-copy small{display:block;margin-top:5px;font-size:10px;letter-spacing:.1em;color:#8b98a8}
+.navlinks{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:750;color:#43566c}
+.find-btn,.primary{border:0;border-radius:9px;background:var(--red);color:#fff;font-weight:900;cursor:pointer}
+.find-btn{padding:13px 18px}
+.ghost{border:1px solid #ccd8e3;background:white;color:var(--navy);border-radius:9px;padding:12px 16px;font-weight:850;cursor:pointer}
+
+/* hero */
+.hero{padding:70px 0 58px;background:
+ radial-gradient(circle at 85% 20%,#e6f1fb 0 20%,transparent 21%),
+ linear-gradient(180deg,#fbfdff,#f3f8fc)}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:58px;align-items:center}
+.eyebrow{color:var(--blue);font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:58px;line-height:1.02;letter-spacing:-.035em;color:var(--navy);margin:12px 0 18px}
+.hero-copy{font-size:20px;line-height:1.55;color:#53677b;max-width:700px}
+.zip-card{background:#fff;border:1px solid #dfe9f2;border-radius:20px;padding:26px;box-shadow:0 18px 50px #12345b12}
+.zip-card h3{font-size:23px;margin:0 0 5px;color:var(--navy)}
+.zip-card p{margin:0 0 18px;color:var(--muted);line-height:1.45}
+.zip-line{display:grid;grid-template-columns:1fr auto;gap:10px}
+.zip-line input{border:1px solid #cbd8e4;border-radius:10px;padding:15px 14px;font-size:18px;width:100%}
+.primary{padding:15px 19px}
+.phone{font-size:13px;color:#65778a;margin-top:14px;text-align:center}
+.hero-art{position:relative;min-height:390px}
+.screen{background:#fff;border-radius:24px;border:1px solid #dce6ef;box-shadow:0 22px 50px #0d31581a;padding:24px;position:absolute;inset:10px 0 25px 45px}
+.screen-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edf1f5;padding-bottom:14px}
+.screen-pill{background:#e7f4ed;color:#16724a;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:900}
+.fit{margin-top:18px;display:flex;align-items:center;gap:14px}
+.score{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;border:8px solid #d9edf7;color:var(--blue);font-weight:950;font-size:21px}
+.plan-mini{border:1px solid #e3eaf1;border-radius:14px;padding:14px;margin-top:12px}
+.plan-mini b{color:var(--navy)}
+.plan-mini small{display:block;color:#7a8999;margin-top:5px}
+.flagbar{position:absolute;left:50%;transform:translateX(-50%);bottom:0;background:var(--navy);color:#fff;border-radius:14px;padding:12px 18px;font-size:13px;font-weight:850;box-shadow:0 10px 30px #0002;text-align:center;white-space:nowrap}
+
+/* carrier strip */
+.carriers{padding:23px 0;border-top:1px solid #edf2f6;border-bottom:1px solid #edf2f6;background:#fff}
+.carrier-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;color:#8391a0;font-weight:900}
+.carrier-label{font-size:12px;color:#8b97a5;font-weight:700}
+.logo-pill{padding:8px 12px;border:1px solid #e4e9ef;border-radius:999px;background:#fbfcfe;font-size:13px}
+
+/* sections */
+section.block{padding:82px 0}
+.section-kicker{text-align:center;color:var(--blue);font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.section-title{text-align:center;color:var(--navy);font-size:40px;letter-spacing:-.025em;margin:10px auto 13px;max-width:760px}
+.section-copy{text-align:center;color:#66788a;line-height:1.6;max-width:760px;margin:0 auto 36px}
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.person{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.person-photo{height:230px;background:linear-gradient(135deg,#dbe8f4,#f0f6fb);display:grid;place-items:center}
+.person-photo span{width:118px;height:118px;border-radius:50%;background:#b9cfe2;display:grid;place-items:center;color:white;font-size:42px;font-weight:950}
+.person-body{padding:18px}.person-body h3{margin:0;color:var(--navy)}.person-body p{margin:6px 0 0;color:#758597;font-size:14px}
+.center{text-align:center;margin-top:28px}
+
+.why{background:var(--soft)}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.why-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:22px;min-height:185px}
+.icon{width:42px;height:42px;border-radius:12px;background:#e9f3fc;color:var(--blue);display:grid;place-items:center;font-weight:950;margin-bottom:14px}
+.why-card h3{color:var(--navy);font-size:18px;margin:0 0 8px}.why-card p{color:#6f8091;line-height:1.55;font-size:14px;margin:0}
+
+.review-band{background:var(--navy);color:#fff}
+.review-band .section-title,.review-band .section-copy{color:#fff}
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.review{background:#fff;color:var(--ink);border-radius:17px;padding:22px}
+.stars{color:#e4a42a;letter-spacing:2px}.quote{line-height:1.55;color:#516577;margin:13px 0}.reviewer{font-weight:900;color:var(--navy);font-size:13px}
+
+.faq-wrap{max-width:880px;margin:auto}
+.faq{border-bottom:1px solid #e3e9ef}
+.faq button{width:100%;border:0;background:none;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:21px 0;color:var(--navy);font-weight:900;font-size:17px;cursor:pointer}
+.faq .answer{display:none;padding:0 0 19px;color:#647689;line-height:1.6}
+.faq.open .answer{display:block}
+
+.help{background:#eef5fb}
+.help-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.help-card{background:white;border:1px solid #dce6ef;border-radius:17px;padding:22px;text-align:center}
+.help-card h3{color:var(--navy);margin:5px 0 8px}.help-card p{color:#708193;line-height:1.5;font-size:14px}
+
+/* footer */
+footer{background:#071b34;color:#c8d5e3;padding:45px 0 26px}
+.footer-grid{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:28px}
+.footer-title{font-weight:900;color:#fff;margin-bottom:12px}.footer-link{display:block;margin:9px 0;color:#c4d0dd;font-size:13px}
+.disclaimer{border-top:1px solid #20364f;margin-top:30px;padding-top:18px;color:#8fa0b1;font-size:11px;line-height:1.55}
+
+/* modal wizard */
+.overlay{display:none;position:fixed;inset:0;background:#07182dd9;z-index:100;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 25px 80px #0005}
+.modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7edf3;padding:16px 22px;position:sticky;top:0;background:#fff;z-index:3}
+.modal-brand{display:flex;align-items:center;gap:10px;color:var(--navy);font-weight:950}.modal-brand img{height:42px}
+.close{border:0;background:#edf2f6;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer}
+.wizard{padding:25px 28px 30px}
+.wiz-progress{display:flex;gap:5px;margin:0 0 25px}.wiz-bar{height:5px;flex:1;border-radius:99px;background:#e2e9f0}.wiz-bar.on{background:var(--blue)}
+.wstep{display:none}.wstep.active{display:block}
+.wstep h2{font-size:30px;color:var(--navy);margin:5px 0 8px}.wstep .sub{color:#718193;line-height:1.55;margin:0 0 21px}
+.choices{display:grid;gap:10px}.choice{width:100%;background:#fff;border:1px solid #ced9e4;border-radius:13px;padding:16px;text-align:left;cursor:pointer}.choice:hover,.choice.sel{border:2px solid var(--blue);background:#f5f9fe}.choice b{display:block;color:var(--navy)}.choice small{display:block;color:#7a8998;margin-top:4px}
+.multi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.search input{width:100%;padding:15px;border:1px solid #cad7e3;border-radius:10px;font-size:17px}
+.suggest{margin-top:8px}.suggestion{border:1px solid #e0e7ee;border-radius:11px;padding:12px;margin:7px 0;cursor:pointer}.suggestion:hover{background:#f6f9fc}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.chip{background:#edf4fb;border:1px solid #d0deeb;border-radius:999px;padding:7px 9px;font-size:12px;font-weight:800}
+.wiz-actions{display:flex;justify-content:space-between;gap:10px;margin-top:22px}.linkbtn{border:0;background:none;color:#60758a;font-weight:850;cursor:pointer}
+.summary{background:#f5f8fb;border:1px solid #e0e8ef;border-radius:13px;padding:14px}
+.summary-row{display:flex;justify-content:space-between;gap:20px;padding:8px 0;border-bottom:1px solid #e6edf3}.summary-row:last-child{border:0}.summary-row span{color:#748496}.summary-row b{text-align:right;color:var(--navy)}
+.plan-card{border:1px solid #dbe5ee;border-radius:16px;padding:17px;margin:12px 0}.plan-top{display:flex;justify-content:space-between;gap:15px}.plan-card h3{margin:0;color:var(--navy)}.match{background:#e8f6ef;color:#14744a;border-radius:9px;padding:8px 10px;font-weight:950;white-space:nowrap}.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.tag{background:#f0f4f7;border-radius:999px;padding:6px 9px;font-size:11px;font-weight:850}
+.note{background:#fff8e2;border:1px solid #f0dfa5;color:#6f5a08;border-radius:10px;padding:11px;font-size:11px;line-height:1.45;margin-top:13px}
+
+/* mobile */
+@media(max-width:800px){
+ .navlinks{display:none}.hero-grid{grid-template-columns:1fr}.hero{padding-top:45px}.hero-art{min-height:340px}.screen{inset:0 0 20px 20px}
+ h1{font-size:43px}.people,.why-grid,.review-grid,.help-grid,.footer-grid{grid-template-columns:1fr}
+ .multi{grid-template-columns:1fr}.zip-line{grid-template-columns:1fr}.topbar .shell span:last-child{display:none}
+}
+
+.carrier-logos-only{justify-content:space-around;padding:4px 0}
+.carrier-logo{height:42px;max-width:170px;object-fit:contain;display:block}
+.benefits-preview{margin-top:18px}
+.benefits-title{font-size:19px;font-weight:950;color:var(--navy);margin-bottom:12px}
+.benefit-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.benefit-item{display:flex;align-items:center;gap:8px;border:1px solid #e1e8ef;border-radius:11px;padding:10px;background:#fbfdff;font-size:13px;color:#425a72}
+.benefit-item span{color:var(--green);font-weight:950}
+@media(max-width:800px){
+ .carrier-logos-only{justify-content:center;gap:26px}
+ .carrier-logo{height:34px;max-width:145px}
+ .benefit-grid{grid-template-columns:1fr}
+}
+
+
+/* V79 self-contained carrier wordmarks: no remote images */
+.carrier-logo{display:none!important}
+.brandmark{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900;white-space:nowrap}
+.brandmark>span:first-child{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:20px;font-weight:950}
+.humana-mark{color:#007a3e}.humana-symbol{background:#e8f6ef;color:#007a3e}
+.uhc-mark{color:#005eb8}.uhc-symbol{background:#e8f2fb;color:#005eb8}
+.bcbs-mark{color:#1467a8}.bcbs-symbol{background:#e8f2fa;color:#1467a8}
+.aetna-mark{color:#7b2e8e}.aetna-symbol{background:#f3e9f6;color:#7b2e8e;font-size:25px!important}
+.select-mark{color:#144f7a}.select-symbol{background:#e7f1f7;color:#144f7a}
+@media(max-width:800px){.brandmark{font-size:15px}.brandmark>span:first-child{width:30px;height:30px}}
+
+
+/* V80 actual carrier logo row */
+.brandmark{display:none!important}
+.actual-carriers{display:grid!important;grid-template-columns:repeat(5,1fr);align-items:center;gap:30px;padding:10px 0}
+.carrier-cell{height:72px;display:flex;align-items:center;justify-content:center;min-width:0}
+.carrier-cell img{display:block!important;max-width:100%;max-height:54px;width:auto;height:auto;object-fit:contain}
+.carrier-cell:nth-child(2) img{max-height:58px}
+.carrier-cell:nth-child(3) img{max-height:62px}
+.selecthealth-lockup svg{width:165px;height:auto;display:block}
+@media(max-width:800px){
+ .actual-carriers{grid-template-columns:repeat(2,1fr)!important;gap:20px}
+ .carrier-cell{height:62px}
+ .actual-carriers .carrier-cell:last-child{grid-column:1/-1}
+}
+
+
+/* V81 embedded carrier brand marks: fully self-contained, no external image requests */
+.actual-carriers,.carrier-cell,.carrier-logo,.brandmark{display:none!important}
+.embedded-logo-row{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:center;
+  gap:28px;
+  padding:14px 0;
+}
+.carrier-svg{
+  height:76px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.carrier-svg svg{width:100%;max-width:210px;height:70px;display:block}
+.uhc-logo svg{max-width:245px}
+.bcbs-logo svg{max-width:250px}
+@media(max-width:900px){
+  .embedded-logo-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .carrier-svg:last-child{grid-column:1/-1}
+}
+@media(max-width:520px){
+  .embedded-logo-row{grid-template-columns:1fr}
+  .carrier-svg:last-child{grid-column:auto}
+}
+
+
+.info-page{background:#fff}
+.basics-page{background:#f7fafc}
+.info-grid,.basics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:30px}
+.info-card,.basics-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:22px}
+.info-num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:950;margin-bottom:14px}
+.info-card h3,.basics-card h3{color:var(--navy);margin:0 0 8px}
+.info-card p,.basics-card p{color:#6d7f91;line-height:1.55;font-size:14px;margin:0}
+.info-link{display:inline-block}
+.faq .answer p{margin:8px 0}
+.faq-link{display:inline-block;background:var(--navy);color:#fff;padding:10px 13px;border-radius:9px;font-weight:900;margin-top:5px}
+section[id]{scroll-margin-top:98px}
+@media(max-width:900px){.info-grid,.basics-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.info-grid,.basics-grid{grid-template-columns:1fr}.flagbar{white-space:normal;width:max-content;max-width:90%}}
+
+
+/* V83 actual app-style page navigation */
+.navlinks button.nav-page{
+  border:0;background:transparent;color:#43566c;font:inherit;font-weight:750;cursor:pointer;padding:9px 0;
+}
+.navlinks button.nav-page:hover{color:var(--blue)}
+.brand-home{border:0;background:transparent;padding:0;cursor:pointer;text-align:left}
+.app-page{display:none!important}
+.app-page.active-page{display:block!important}
+.page-top{background:linear-gradient(135deg,var(--navy2),var(--navy));color:white;padding:48px 0}
+.page-top h1{color:#fff;font-size:48px;margin:9px 0 10px}
+.page-top p{font-size:18px;color:#d8e6f3;max-width:720px;line-height:1.55;margin:0}
+.page-label{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#a9cae9}
+.back-home{border:1px solid #ffffff4a;background:#ffffff12;color:white;border-radius:9px;padding:9px 12px;font-weight:850;cursor:pointer;margin-bottom:18px}
+.page-content{padding-top:44px;padding-bottom:30px}
+.detail-page>.page-content>.section-kicker,
+.detail-page>.page-content>.section-title,
+.detail-page>.page-content>.section-copy{display:none}
+.detail-page{padding:0!important}
+.detail-page.info-page,.detail-page.basics-page{background:#fff}
+.detail-page.basics-page>.page-content{background:#f7fafc;max-width:none;padding-left:max(28px,calc((100% - 1180px)/2 + 28px));padding-right:max(28px,calc((100% - 1180px)/2 + 28px))}
+.flagbar{left:50%!important;transform:translateX(-50%)!important;text-align:center!important}
+
+
+/* V84: center blue veteran banner directly under the Benefits Available card */
+.hero-visual{position:relative}
+.hero-visual .flagbar{
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  max-width:calc(100% - 32px)!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+@media(max-width:600px){
+  .hero-visual .flagbar{
+    white-space:normal!important;
+    width:calc(100% - 32px)!important;
+  }
+}
+
+
+/* V85: banner is now a child of the white Benefits card, so it centers to that box */
+.hero-art .screen{overflow:visible}
+.hero-art .screen .flagbar{
+  position:absolute!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:-18px!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+  width:max-content!important;
+  max-width:calc(100% - 30px)!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  z-index:5;
+}
+@media(max-width:600px){
+  .hero-art .screen .flagbar{
+    white-space:normal!important;
+    width:calc(100% - 30px)!important;
+  }
+}
+
+
+/* V87: preserve V85 Benefits box exactly; only move blue banner below it */
+.hero-art .screen .flagbar{
+  bottom:auto!important;
+  top:calc(100% + 14px)!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+  z-index:5!important;
+}
+.hero-art{
+  padding-bottom:58px!important;
+}
+
+
+/* V90: restore a larger, roomier Benefits Available white card */
+.hero-art .screen{
+  width:min(100%,520px)!important;
+  min-height:430px!important;
+  padding:30px 32px 32px!important;
+  box-sizing:border-box!important;
+}
+.hero-art .screen-title{
+  font-size:18px!important;
+  line-height:1.4!important;
+  max-width:420px!important;
+  margin-bottom:20px!important;
+}
+.hero-art .benefits{
+  gap:12px!important;
+}
+.hero-art .benefit{
+  padding:12px 14px!important;
+}
+.hero-art .plan-mini{
+  margin-top:18px!important;
+  padding:15px 16px!important;
+}
+@media(max-width:600px){
+  .hero-art .screen{
+    width:100%!important;
+    min-height:auto!important;
+    padding:24px 20px 28px!important;
+  }
+}
+
+
+/* V91: remove blue banner under benefits */
+.hero-art{padding-bottom:0!important}
+.hero-art .screen{margin-bottom:0!important}
+.flagbar{display:none!important}
+
+/* V92 Healthpilot-style flow baseline */
+.hp-two{display:grid;grid-template-columns:repeat(2,minmax(0,210px));gap:22px;justify-content:center;margin:32px 0}
+.hp-two .choice{min-height:155px;text-align:center;justify-content:center;align-items:center}
+.hp-icon{display:block;font-size:44px;line-height:1;color:#3858f4;font-weight:500;margin-bottom:12px}
+.medicare-card-note{max-width:470px;margin:26px auto 8px;background:#f3f4f6;border-radius:28px;padding:16px 22px;display:flex;align-items:center;gap:18px;color:var(--navy);font-size:16px}
+.mini-card{background:linear-gradient(#174d91 0 22%,#fff 22% 75%,#d24b4b 75%);border:1px solid #b8c2ce;border-radius:4px;width:115px;min-width:115px;height:70px;padding:7px;color:#fff;font-size:9px;font-weight:900}
+@media(max-width:520px){.hp-two{grid-template-columns:1fr}.medicare-card-note{flex-direction:column;text-align:center}}
+
+/* V92.1: actual Medicare card crop + veteran coverage branch */
+.actual-medicare-card{width:150px;max-width:38vw;height:auto;object-fit:contain;border-radius:4px;display:block;box-shadow:none}
+
+/* V92.4 official-style UnitedHealthcare stacked wordmark */
+.official-uhc-logo{width:150px;height:auto;display:block;object-fit:contain}
+
+/* V92.5: restore Humana without changing corrected UHC */
+.restored-humana{display:flex;align-items:center;justify-content:center}
+.humana-wordmark{font-family:Arial,Helvetica,sans-serif;font-size:27px;font-weight:700;letter-spacing:-1.4px;color:#5a8f29;line-height:1}
+.footer-button-link{background:none;border:0;padding:0;display:block;cursor:pointer;text-align:left;font:inherit}
+
+/* V92.32: centered wizard header + real Medicare card image */
+.modal-head{position:sticky;justify-content:center}
+.modal-brand{justify-content:center;text-align:center}
+.modal-head .close{position:absolute;right:22px;top:50%;transform:translateY(-50%)}
+.modal-head{padding-left:56px;padding-right:56px}
+@media(max-width:520px){.modal-head{padding-left:44px;padding-right:44px}.modal-brand{font-size:14px;gap:7px}.modal-brand img{height:34px}.modal-head .close{right:10px}}
+.medicare-card-note .actual-medicare-card{width:150px;min-width:150px;max-width:38vw;border-radius:6px;box-shadow:0 2px 8px #0d2f5526}
+
+/* V92.33: plan cards — Giveback / Dental / OTC / Vision-Hearing boxes */
+.rplan-benefits .bx{background:#f8fbfd}
+.rplan-benefits .bx b{display:block;font-size:20px;line-height:1.15}
+.rplan-benefits .bx>span{display:block;font-size:11px;color:#7a8999;margin-top:2px}
+.rplan-benefits .bx-gb{background:#eef8f2;border-color:#cfe8d9}
+.rplan-benefits .bx-gb b{color:#14744a}
+.rplan-benefits .bx.off{background:#fff}
+.rplan-benefits .bx b.bx-none{font-size:13px;color:#9aa7b4;font-weight:700}
+.rplan-benefits .bx-vh{border:0!important;padding:0!important;border-radius:0!important;margin-top:4px}
+.rplan-benefits .bx-vh span{display:block;font-size:10.5px;color:#7a8999;line-height:1.2}
+.rplan-benefits .bx-vh b{font-size:13.5px!important;line-height:1.2}
+.rplan-benefits .bx.off{border-color:#e2e9ef}
+.rplan-costs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#6f7d8d;margin:-2px 0 12px}
+.rplan-costs b{color:var(--navy)}
+
+/* V92.36: plan cards — navy header for every plan, carrier badge + colored box accents, dark card border */
+.rplan.c-humana{--c:#5A9E1B}
+.rplan.c-careplus{--c:#005A9A}
+.rplan.c-aetna{--c:#7D3F98}.c-uhc{--c:#002677}.c-fblue{--c:#0071CE}.c-freedom{--c:#D81E35}.c-devoted{--c:#5B2D8E}.c-hfirst{--c:#00843D}.c-hspring{--c:#6A1B9A}.c-generic{--c:#466078}
+.rplan[class*="c-"]{padding:0;overflow:hidden;border:2px solid #102d4f;border-radius:16px}
+.rplan[class*="c-"] .rplan-top{background:#102d4f;padding:16px 20px}
+.rplan[class*="c-"] .rplan-top h3,.rplan[class*="c-"] .rplan-premium b,.rplan[class*="c-"] .rplan-premium span{color:#fff}
+.rplan[class*="c-"] .rplan-top .pid{color:#c9d6e3}
+.rplan[class*="c-"] .carrier-pill{background:var(--c);color:#fff;border:0;font-weight:900;box-shadow:0 0 0 2px #ffffffb3}
+.rplan[class*="c-"] .rplan-benefits,.rplan[class*="c-"] .rplan-costs,.rplan[class*="c-"] .rplan-foot{margin-left:20px;margin-right:20px}
+.rplan[class*="c-"] .rplan-benefits{margin-top:16px}
+.rplan[class*="c-"] .rplan-foot{padding-bottom:18px}
+.rplan[class*="c-"] .rplan-benefits .bx{background:#fff;border-color:#e3e9ef;border-top:3px solid var(--c)}
+.rplan[class*="c-"] .rplan-benefits .bx small{color:#6f7d8d;font-weight:800;text-transform:uppercase;letter-spacing:.03em;font-size:10px}
+.rplan[class*="c-"] .rplan-benefits .bx-gb:not(.off) b{color:#14744a}
+@media(max-width:700px){.rplan[class*="c-"] .rplan-benefits,.rplan[class*="c-"] .rplan-costs,.rplan[class*="c-"] .rplan-foot{margin-left:14px;margin-right:14px}.rplan[class*="c-"] .rplan-top{padding:14px}}
+.rplan-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.rplan-name h3{margin:0!important}
+.rplan .rplan-name .carrier-pill{margin:0;flex:none}
+.rplan .pid{margin-top:4px}
+/* V92.38: plan header — name/badge/ID centered, premium stays on the right */
+.rplan[class*="c-"] .rplan-top{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,auto) minmax(110px,1fr);align-items:center;gap:10px}
+.rplan[class*="c-"] .rplan-top>div:first-child{grid-column:2;text-align:center}
+.rplan[class*="c-"] .rplan-name{justify-content:center}
+.rplan[class*="c-"] .rplan-premium{grid-column:3;justify-self:end;text-align:right}
+@media(max-width:700px){
+ .rplan[class*="c-"] .rplan-top{grid-template-columns:1fr auto;gap:10px}
+ .rplan[class*="c-"] .rplan-top>div:first-child{grid-column:1;text-align:left}
+ .rplan[class*="c-"] .rplan-name{justify-content:flex-start}
+ .rplan[class*="c-"] .rplan-premium{grid-column:2;text-align:right}
+}
+/* V92.39: results step opens as a full page */
+.overlay.full-results{padding:0}
+.overlay.full-results .modal{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+.overlay.full-results .wizard{max-width:1040px;margin:0 auto;padding:30px 28px 50px}
+@media(max-width:520px){.overlay.full-results .wizard{padding:22px 14px 40px}}
+/* V92.40: full-page results — wider, bigger, two columns on large screens */
+.overlay.full-results .wizard{max-width:1560px;padding:34px 40px 60px}
+.overlay.full-results .conversion-progress{transform:scale(1.15);transform-origin:top center;margin-bottom:18px}
+.overlay.full-results .wstep[data-step="8"] .eyebrow{font-size:14px}
+.overlay.full-results #resultsTitle{font-size:40px}
+.overlay.full-results #resultsSub{font-size:18px}
+.overlay.full-results .plan-section-title{font-size:24px;margin:30px 0 4px}
+.overlay.full-results .plan-section-sub{font-size:15px;margin-bottom:14px}
+.overlay.full-results #planResults .rplan{margin:0 0 18px}
+.overlay.full-results .rplan h3{font-size:23px}
+.overlay.full-results .rplan .pid{font-size:14px}
+.overlay.full-results .rplan .carrier-pill{font-size:13px;padding:5px 11px}
+.overlay.full-results .rplan-premium b{font-size:32px!important}
+.overlay.full-results .rplan-premium span{font-size:13px}
+.overlay.full-results .rplan[class*="c-"] .rplan-top{padding:20px 24px}
+.overlay.full-results .rplan[class*="c-"] .rplan-benefits,.overlay.full-results .rplan[class*="c-"] .rplan-costs,.overlay.full-results .rplan[class*="c-"] .rplan-foot{margin-left:24px;margin-right:24px}
+.overlay.full-results .rplan-stats{gap:12px}
+.overlay.full-results .rplan-benefits .bx{padding:13px 14px}
+.overlay.full-results .rplan[class*="c-"] .rplan-benefits .bx small{font-size:12px}
+.overlay.full-results .rplan-benefits .bx b{font-size:26px}
+.overlay.full-results .rplan-benefits .bx>span{font-size:13px}
+.overlay.full-results .rplan-benefits .bx-vh span{font-size:12px}
+.overlay.full-results .rplan-benefits .bx-vh b{font-size:16px!important}
+.overlay.full-results .rplan-benefits .bx b.bx-none{font-size:16px}
+.overlay.full-results .rplan-costs{font-size:14.5px;gap:8px 22px;margin-bottom:16px}
+.overlay.full-results .rplan .tag{font-size:13px}
+.overlay.full-results .rplan-enroll{font-size:18px;padding:14px 30px!important}
+@media(min-width:1500px){
+ .overlay.full-results #planResults{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}
+ .overlay.full-results #planResults>*:not(.rplan){grid-column:1/-1}
+ .overlay.full-results #planResults .rplan{height:calc(100% - 18px);display:flex;flex-direction:column}
+ .overlay.full-results #planResults .rplan .rplan-foot{margin-top:auto}
+ .overlay.full-results #planResults{align-items:stretch}
+}
+@media(max-width:700px){
+ .overlay.full-results .wizard{padding:22px 14px 40px}
+ .overlay.full-results #resultsTitle{font-size:30px}
+ .overlay.full-results .rplan h3{font-size:20px}
+ .overlay.full-results .rplan-benefits .bx b{font-size:22px}
+ .overlay.full-results .conversion-progress{transform:none}
+}
+/* V92.41: two-column polish */
+.overlay.full-results .wizard{max-width:1680px}
+.overlay.full-results .rplan-name{flex-wrap:nowrap}
+.overlay.full-results .rplan-name h3{min-width:0}
+.overlay.full-results .rplan[class*="c-"] .rplan-benefits .bx small{text-transform:none;letter-spacing:0;font-size:13px;white-space:nowrap}
+.overlay.full-results .rplan-benefits .bx b{white-space:nowrap}
+.overlay.full-results .rplan-benefits .bx-vh b{white-space:normal}
+@media(min-width:1500px){.overlay.full-results .rplan-benefits .bx b{font-size:25px}}
+@media(max-width:700px){.overlay.full-results .rplan-name{flex-wrap:wrap}}
+/* V92.42: centered results headings */
+.wstep[data-step="8"] .eyebrow,.wstep[data-step="8"] #resultsTitle,.wstep[data-step="8"] #resultsSub{text-align:center}
+#planResults .plan-section-title,#planResults .plan-section-sub{text-align:center}
+/* V92.43: equal-height plan headers */
+.overlay.full-results .rplan[class*="c-"] .rplan-top{min-height:124px;align-content:center}
+.overlay.full-results .rplan[class*="c-"] .rplan-top{grid-template-columns:150px minmax(0,1fr) 150px}
+@media(max-width:700px){.overlay.full-results .rplan[class*="c-"] .rplan-top{min-height:0;grid-template-columns:1fr auto}}
+/* V92.44: plan name always on one line (auto-shrinks to fit), plan ID below */
+.rplan[class*="c-"] .rplan-name{flex-wrap:nowrap!important;min-width:0}
+.rplan[class*="c-"] .rplan-name h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.overlay.full-results .rplan[class*="c-"] .rplan-top{grid-template-columns:minmax(0,1fr) auto;min-height:0}
+.overlay.full-results .rplan[class*="c-"] .rplan-top>div:first-child{grid-column:1;min-width:0}
+.overlay.full-results .rplan[class*="c-"] .rplan-premium{grid-column:2}
+@media(max-width:700px){
+ .rplan[class*="c-"] .rplan-top{grid-template-columns:1fr auto!important;grid-template-rows:auto auto;row-gap:4px}
+ .rplan[class*="c-"] .rplan-top>div:first-child{display:contents}
+ .rplan[class*="c-"] .rplan-name{grid-column:1/-1;flex-direction:column;align-items:flex-start!important;gap:6px!important}
+ .rplan[class*="c-"] .rplan-name h3{max-width:100%}
+ .rplan[class*="c-"] .rplan-top .pid{grid-column:1;align-self:center;margin:0}
+ .rplan[class*="c-"] .rplan-premium{grid-column:2!important;grid-row:2;text-align:right}
+}
+/* V92.45: Enroll button on the same row as the cost details */
+.rplan-foot.rplan-foot-inline{flex-wrap:nowrap;align-items:center;gap:18px}
+.rplan-foot-inline .rplan-costs{margin:0!important;flex:1;min-width:0;align-items:center}
+.rplan-foot-inline .rplan-costs .tag{margin:0}
+.rplan-foot-inline .rplan-enroll{flex:none}
+@media(max-width:700px){.rplan-foot.rplan-foot-inline{flex-direction:column;align-items:stretch}}
+/* V92.46: bottom row on a single line */
+.rplan-foot-inline .rplan-costs{flex-wrap:nowrap!important;white-space:nowrap;overflow:hidden;gap:0 14px!important}
+.rplan-foot-inline .rplan-costs>span:not(.tag){flex:none}
+.rplan-foot-inline .rplan-costs .tag{flex:none;font-size:.85em;padding:4px 9px}
+@media(max-width:700px){.rplan-foot-inline .rplan-costs{flex-wrap:wrap!important;white-space:normal}}
+.rplan .pid .pid-tag{display:inline-block;margin-left:10px;padding:1px 8px;border-radius:999px;background:#ffffff1f;border:1px solid #ffffff40;color:#e6eef6;font-size:.9em;font-weight:700}
+.rplan-foot-inline .rplan-costs{gap:0 16px!important}
+
+
+body{background:#eef2f6;margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.pv{max-width:860px;margin:0 auto;padding:22px 16px 70px}
+.pv-h{font:800 20px/1.3 system-ui;color:#102d4f;margin:0 0 4px}
+.pv-sub{font:500 14px/1.5 system-ui;color:#5b6b7b;margin:0 0 26px}
+.pv-note{font:600 12px/1.4 system-ui;color:#1f7d49;background:#eefaf2;border:1px solid #cfe9d8;border-radius:8px;padding:9px 12px;margin:0 0 24px}
+.pv-opt{margin:0 0 38px}
+.pv-opt>h2{font:800 16px/1.3 system-ui;color:#102d4f;margin:0 0 3px}
+.pv-opt>p{font:500 13px/1.45 system-ui;color:#6f7d8d;margin:0 0 12px}
+.overlay.full-results.pv-ctx{position:static!important;inset:auto!important;background:transparent!important;display:block!important;padding:0!important;height:auto!important;max-height:none!important;overflow:visible!important;z-index:auto!important;transform:none!important}
+.pv-ctx .rplan{max-width:none!important;margin:0!important}
+.pv-ctx .rplan-docs{display:flex!important;flex-direction:column!important;gap:5px!important;margin:0 24px 14px!important;padding-top:14px!important;border-top:1px solid #eef2f6!important}
+.pv-ctx .rd-label{font:700 11px/1 system-ui!important;letter-spacing:.4px;text-transform:uppercase;color:#8a97a6!important}
+.pv-ctx .rd-count{font:800 13px/1.2 system-ui!important;align-self:flex-start}
+.pv-ctx .rd-count.v-big{font:800 16px/1.25 system-ui!important;color:#1f9d57!important;margin:2px 0 2px}
+.pv-ctx .rd-doc{display:flex!important;justify-content:space-between!important;align-items:center;font:600 14px/1.3 system-ui!important;color:#102d4f!important;gap:12px}
+.pv-ctx .rd-doc i{font-style:normal!important;color:#1f9d57!important;font-weight:800!important;white-space:nowrap}
+.pv-ctx .v-line{font:700 13px/1.3 system-ui!important;color:#1f9d57!important;margin-top:4px}
+.pv-ctx .rplan-foot-inline{display:flex!important;flex-direction:row!important;align-items:center!important;gap:18px!important;margin:0 24px!important;padding:0 0 18px!important}
+.pv-ctx .rplan-foot-inline .rplan-costs{flex:1!important;display:flex!important;flex-wrap:wrap!important;gap:4px 16px!important;margin:0!important;font-size:13px!important;white-space:normal!important;overflow:visible!important}
+.pv-ctx .rplan-foot-inline .rplan-enroll{flex:none!important}
+/* D heading strip */
+.pv-ctx .v-head{position:relative}
+.pv-ctx .v-head .v-headbar{background:#1f9d57;color:#fff;font:800 12px/1 system-ui;letter-spacing:.3px;padding:8px 12px;border-radius:8px;align-self:flex-start;margin-bottom:4px}
+</style></head><body><div class="pv"><div class="pv-h">Count-forward — compliant wording</div><div class="pv-sub">Keeps the “X of X in network” count. Every line below is factual, no steering language.</div><div class="pv-note">Why these are safe: as an agent you can’t steer to a plan, so these state the doctor match as a fact and let the shopper decide — no “best,” “suggest,” or “good fit.”</div><div class="pv-opt"><h2>Option A — Big count line</h2><p>The match itself is the headline: a bold green “2 of 2 of your doctors are in network.” Pure fact, no suggestion wording.</p><div class="overlay full-results pv-ctx"><article class="rplan c-humana"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">Humana</span><h3>Humana USAA Honor Giveback (PPO)</h3></div><div class="pid">Plan ID H7617-108-000</div></div><div class="rplan-premium"><b>$0</b><span>monthly premium</span></div></div>
+ <div class="rplan-stats rplan-benefits">
+ <div class="bx bx-gb"><small>Part B Giveback</small><b>$182</b><span>Part B reduction per month</span></div>
+ <div class="bx"><small>Dental</small><b>$2,000</b><span>per year</span></div>
+ <div class="bx"><small>Over-the-Counter</small><b>Included</b><span>see plan details</span></div>
+ <div class="bx"><small>Vision / Hearing</small><div class="bx-vh"><span>Eyewear</span><b>$350/yr</b></div><div class="bx-vh"><span>Hearing aids</span><b>$499&#8211;$725 copay</b></div></div></div>
+ <div class="rplan-docs"><span class="rd-label">Your doctors</span><span class="rd-count rd-count-all v-big">&#10003; 2 of 2 of your doctors are in network</span><span class="rd-doc rd-in"><b>Amar Patel, MD</b><i>&#10003; In network</i></span><span class="rd-doc rd-in"><b>Maria Gomez, MD</b><i>&#10003; In network</i></span></div><div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>$6,750</b></span><span>Primary care <b>$0</b></span><span>Specialist <b>$40</b></span><span><b>No drug coverage</b></span></div><a class="primary rplan-enroll" href="#" rel="noopener">Enroll &#8594;</a></div></article>
+</div></div><div class="pv-opt"><h2>Option B — Count + “Covers all the doctors you added”</h2><p>Keeps the “2 of 2 in network” count and adds a plain-language factual line under it.</p><div class="overlay full-results pv-ctx"><article class="rplan c-humana"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">Humana</span><h3>Humana USAA Honor Giveback (PPO)</h3></div><div class="pid">Plan ID H7617-108-000</div></div><div class="rplan-premium"><b>$0</b><span>monthly premium</span></div></div>
+ <div class="rplan-stats rplan-benefits">
+ <div class="bx bx-gb"><small>Part B Giveback</small><b>$182</b><span>Part B reduction per month</span></div>
+ <div class="bx"><small>Dental</small><b>$2,000</b><span>per year</span></div>
+ <div class="bx"><small>Over-the-Counter</small><b>Included</b><span>see plan details</span></div>
+ <div class="bx"><small>Vision / Hearing</small><div class="bx-vh"><span>Eyewear</span><b>$350/yr</b></div><div class="bx-vh"><span>Hearing aids</span><b>$499&#8211;$725 copay</b></div></div></div>
+ <div class="rplan-docs"><span class="rd-label">Your doctors</span><span class="rd-count rd-count-all">2 of 2 in network</span><span class="rd-doc rd-in"><b>Amar Patel, MD</b><i>&#10003; In network</i></span><span class="rd-doc rd-in"><b>Maria Gomez, MD</b><i>&#10003; In network</i></span><span class="v-line">Covers all the doctors you added</span></div><div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>$6,750</b></span><span>Primary care <b>$0</b></span><span>Specialist <b>$40</b></span><span><b>No drug coverage</b></span></div><a class="primary rplan-enroll" href="#" rel="noopener">Enroll &#8594;</a></div></article>
+</div></div><div class="pv-opt"><h2>Option C — Count + “Keeps all your current doctors”</h2><p>Same count, slightly warmer factual line — still no steering language.</p><div class="overlay full-results pv-ctx"><article class="rplan c-humana"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">Humana</span><h3>Humana USAA Honor Giveback (PPO)</h3></div><div class="pid">Plan ID H7617-108-000</div></div><div class="rplan-premium"><b>$0</b><span>monthly premium</span></div></div>
+ <div class="rplan-stats rplan-benefits">
+ <div class="bx bx-gb"><small>Part B Giveback</small><b>$182</b><span>Part B reduction per month</span></div>
+ <div class="bx"><small>Dental</small><b>$2,000</b><span>per year</span></div>
+ <div class="bx"><small>Over-the-Counter</small><b>Included</b><span>see plan details</span></div>
+ <div class="bx"><small>Vision / Hearing</small><div class="bx-vh"><span>Eyewear</span><b>$350/yr</b></div><div class="bx-vh"><span>Hearing aids</span><b>$499&#8211;$725 copay</b></div></div></div>
+ <div class="rplan-docs"><span class="rd-label">Your doctors</span><span class="rd-count rd-count-all">2 of 2 in network</span><span class="rd-doc rd-in"><b>Amar Patel, MD</b><i>&#10003; In network</i></span><span class="rd-doc rd-in"><b>Maria Gomez, MD</b><i>&#10003; In network</i></span><span class="v-line">Keeps all your current doctors in network</span></div><div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>$6,750</b></span><span>Primary care <b>$0</b></span><span>Specialist <b>$40</b></span><span><b>No drug coverage</b></span></div><a class="primary rplan-enroll" href="#" rel="noopener">Enroll &#8594;</a></div></article>
+</div></div><div class="pv-opt"><h2>Option D — Section heading strip</h2><p>A green heading bar over the doctor section reading “All your doctors in network,” with the count beneath.</p><div class="overlay full-results pv-ctx"><article class="rplan c-humana"><div class="rplan-top"><div><div class="rplan-name"><span class="carrier-pill">Humana</span><h3>Humana USAA Honor Giveback (PPO)</h3></div><div class="pid">Plan ID H7617-108-000</div></div><div class="rplan-premium"><b>$0</b><span>monthly premium</span></div></div>
+ <div class="rplan-stats rplan-benefits">
+ <div class="bx bx-gb"><small>Part B Giveback</small><b>$182</b><span>Part B reduction per month</span></div>
+ <div class="bx"><small>Dental</small><b>$2,000</b><span>per year</span></div>
+ <div class="bx"><small>Over-the-Counter</small><b>Included</b><span>see plan details</span></div>
+ <div class="bx"><small>Vision / Hearing</small><div class="bx-vh"><span>Eyewear</span><b>$350/yr</b></div><div class="bx-vh"><span>Hearing aids</span><b>$499&#8211;$725 copay</b></div></div></div>
+ <div class="rplan-docs v-head"><div class="v-headbar">&#10003; All your doctors in network</div><span class="rd-label">Your doctors</span><span class="rd-count rd-count-all">2 of 2 in network</span><span class="rd-doc rd-in"><b>Amar Patel, MD</b><i>&#10003; In network</i></span><span class="rd-doc rd-in"><b>Maria Gomez, MD</b><i>&#10003; In network</i></span></div><div class="rplan-foot rplan-foot-inline"><div class="rplan-costs"><span>Max out-of-pocket <b>$6,750</b></span><span>Primary care <b>$0</b></span><span>Specialist <b>$40</b></span><span><b>No drug coverage</b></span></div><a class="primary rplan-enroll" href="#" rel="noopener">Enroll &#8594;</a></div></article>
+</div></div></div></body></html>
