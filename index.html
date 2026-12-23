@@ -2961,7 +2961,10 @@ function flPlansForZip(zip){
 // Site-wide plan filter: only $0-premium plans, and only these carriers.
 const SHOW_CARRIERS=/humana|united|uhc|aarp|aetna|florida blue/i;
 function planKept(p){const prem=parseFloat(String(p.premium||'').replace(/[^0-9.]/g,''));return prem===0 && SHOW_CARRIERS.test(p.carrier||'');}
-function filterPlanData(d){if(!d)return d;return {...d, ma:(d.ma||[]).filter(planKept), mapd:(d.mapd||[]).filter(planKept)};}
+function carrierKey(c){c=(c||'').toLowerCase();if(/humana/.test(c))return 'humana';if(/united|uhc|aarp/.test(c))return 'uhc';if(/aetna/.test(c))return 'aetna';if(/florida blue|blue cross|bcbs/.test(c))return 'fblue';return c;}
+// Keep only the single highest-giveback plan from each carrier.
+function onePerCarrier(list){const best={};for(const p of list){const k=carrierKey(p.carrier);if(!best[k]||gbAmount(p)>gbAmount(best[k]))best[k]=p;}return Object.values(best);}
+function filterPlanData(d){if(!d)return d;return {...d, ma:onePerCarrier((d.ma||[]).filter(planKept)), mapd:onePerCarrier((d.mapd||[]).filter(planKept))};}
 function docOutCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='out').length}
 function docInCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='in').length}
 // When the user has added doctors, surface the plans that keep the most of them first.
