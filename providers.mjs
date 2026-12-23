@@ -108,7 +108,7 @@ async function planNetworks(planId) {
       result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
     }
   } catch (e) { /* leave null */ }
-  PLAN_CACHE[planId] = result;
+  if (result !== null) PLAN_CACHE[planId] = result; // only cache a successful lookup; retry next time on error
   return result;
 }
 
@@ -134,7 +134,7 @@ async function uhcPractitionerIds(npi) {
     const p = await ufhir("/Practitioner?identifier=" + encodeURIComponent(npi));
     ids = (p.entry && p.entry.length) ? p.entry.map((e) => e.resource && e.resource.id).filter(Boolean) : null;
   } catch (e) { ids = undefined; }
-  UHC_PID_CACHE[npi] = ids;
+  if (ids !== undefined) UHC_PID_CACHE[npi] = ids; // cache only real results (found or genuinely-not-found); never cache a transient error
   return ids;
 }
 // Is the doctor (any of their records) in any of the plan's network orgs?
@@ -167,7 +167,7 @@ async function uhcPlanNetworks(planId) {
     if (ip.entry && ip.entry.length)
       result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
   } catch (e) { /* leave null */ }
-  UHC_PLAN_CACHE[planId] = result;
+  if (result !== null) UHC_PLAN_CACHE[planId] = result; // only cache a successful lookup; retry next time on error
   return result;
 }
 
@@ -228,7 +228,7 @@ async function network(url) {
 export default async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname.endsWith("/version")) return json({ v: "v31-uhc-fixed-2026-12-21T1825" });
+    if (url.pathname.endsWith("/version")) return json({ v: "v32-nocache-fail-2026-12-22T2030" });
     if (url.pathname.endsWith("/search")) return await search(url);
     if (url.pathname.endsWith("/network")) return await network(url);
     return json({ error: "not found" }, 404);
