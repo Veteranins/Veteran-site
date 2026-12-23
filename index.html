@@ -2807,7 +2807,7 @@ function doctorStatus(p,d){
 function doctorRow(p){
  if(!S.doctorList.length)return'';
  const srcs=[...new Set(S.doctorList.filter(d=>d.npi&&SAMPLE_ACCEPT[d.npi]).map(d=>SAMPLE_ACCEPT[d.npi].src))];
- return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${docMatchBadge(p)}${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);if(k==='verify'){return `<span class="rd-doc rd-verify"><b>${esc(d.name)}</b><i>Needs verification</i><button type="button" class="rd-verify-btn" onclick="openHelpPop()">Ask an agent</button></span>`}return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
+ return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${docMatchBadge(p)}${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);if(k==='verify'){return `<span class="rd-doc rd-verify"><b>${esc(d.name)}</b><i>Needs verification</i><button type="button" class="rd-verify-btn" onclick="openHelpPop()">Contact us</button></span>`}return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
 }
 (function(){const inp=document.getElementById('docQ');
  inp.addEventListener('input',()=>{const q=inp.value.trim();clearTimeout(docTimer);docStatus('');if(q.replace(/^dr\.?\s+/i,'').length<3){hideDocSuggest();return}docTimer=setTimeout(()=>lookupDoctors(q),300)});
