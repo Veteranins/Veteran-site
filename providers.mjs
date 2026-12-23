@@ -175,7 +175,6 @@ async function uhcPlanNetworks(planId) {
 // Their gateway is slow from a browser; test whether it answers from the server.
 const FLB = "https://api.bcbsfl.com/pd/R4";
 const FLB_HDR = { Accept: "application/fhir+json", "X-IBM-Client-Id": "327c81009ea65818eab6ea58e5fddeac" };
-const FLB_PLAN_CACHE = {}, FLB_PID_CACHE = {};
 async function ffhir(path, ms = 7000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
@@ -185,46 +184,35 @@ async function ffhir(path, ms = 7000) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
-async function flbPractitionerIds(npi) {
-  if (npi in FLB_PID_CACHE) return FLB_PID_CACHE[npi];
-  let ids;
-  try {
-    const p = await ffhir("/Practitioner?identifier=" + encodeURIComponent(npi));
-    ids = (p.entry && p.entry.length) ? p.entry.map((e) => e.resource && e.resource.id).filter(Boolean) : null;
-  } catch (e) { ids = undefined; }
-  if (ids !== undefined) FLB_PID_CACHE[npi] = ids;
-  return ids;
-}
-async function flbInNetwork(pracIds, planNets) {
-  const combos = [];
-  for (const org of planNets) for (const pid of pracIds) combos.push({ org, pid });
-  if (!combos.length) return false;
-  return await new Promise((resolve) => {
-    let pending = combos.length;
-    combos.forEach(async ({ org, pid }) => {
-      try {
-        const rb = await ffhir("/PractitionerRole?practitioner=" + encodeURIComponent(pid) +
-          "&network=Organization/" + encodeURIComponent(org) + "&_count=1", 7000);
-        if (rb && typeof rb.total === "number" && rb.total > 0) return resolve(true);
-      } catch (e) { /* miss */ }
-      if (--pending === 0) resolve(false);
-    });
-  });
-}
-async function flbPlanNetworks(planId) {
-  if (planId in FLB_PLAN_CACHE) return FLB_PLAN_CACHE[planId];
-  let result = null;
-  for (const idv of [planId, planId.replace(/-/g, ""), planId + "-2027"]) {
-    try {
-      const ip = await ffhir("/InsurancePlan?identifier=" + encodeURIComponent(idv));
-      if (ip.entry && ip.entry.length) {
-        result = new Set((ip.entry[0].resource.network || []).map((n) => (n.reference || "").split("/").pop()));
-        break;
-      }
-    } catch (e) { /* try next id form */ }
+// Florida Blue is too slow to query while the shopper waits, so the live path only
+// READS a cache (filled by the flblue-warm background function) and never blocks on
+// FL Blue's API. A cache miss returns "unknown" instantly and quietly asks the
+// background job to resolve that doctor. Everything is wrapped so a cache failure
+// can never affect Humana/UHC results.
+let flbStorePromise;
+async function flbStore() {
+  if (flbStorePromise === undefined) {
+    flbStorePromise = (async () => {
+      try { const { getStore } = await import("@netlify/blobs"); return getStore("flblue"); }
+      catch (e) { return null; }
+    })();
   }
-  if (result !== null) FLB_PLAN_CACHE[planId] = result;
-  return result;
+  return flbStorePromise;
+}
+const flbTriggered = new Set(); // per warm-instance guard so we trigger each NPI's warm at most once
+async function flbReadCache(npi, planId) {
+  try {
+    const s = await flbStore(); if (!s) return "unknown";
+    const v = await s.get(npi + ":" + planId);
+    return (v === "in" || v === "out") ? v : "unknown";
+  } catch (e) { return "unknown"; }
+}
+function flbWarm(npi, planIds, origin) {
+  if (!npi || !planIds.length || flbTriggered.has(npi) || !origin) return;
+  flbTriggered.add(npi);
+  const u = origin + "/.netlify/functions/flblue-warm-background?npi=" + encodeURIComponent(npi) +
+    "&plans=" + encodeURIComponent(planIds.join(","));
+  fetch(u).catch(() => {}); // fire-and-forget; background returns 202 immediately
 }
 
 // Decide in/out/unknown from a doctor's network set and a plan's network set.
@@ -255,11 +243,12 @@ async function network(url) {
   const isUHC = (c) => c.includes("united") || c.includes("uhc") || c.includes("aarp");
   const isHum = (c) => c.includes("humana");
   const isFLB = (c) => c.includes("florida") || c.includes("blue") || c.includes("fblue") || c.includes("bcbs");
+  // Florida Blue: instant cache reads only (no live FL Blue call in the request path).
+  const flbMisses = [];
   const run = (async () => {
-    const [humNets, uhcPids, flbPids] = await Promise.all([
+    const [humNets, uhcPids] = await Promise.all([
       items.some((it) => isHum(it.carrier)) ? doctorNetworks(npi).catch(() => undefined) : Promise.resolve(undefined),
       items.some((it) => isUHC(it.carrier)) ? uhcPractitionerIds(npi).catch(() => undefined) : Promise.resolve(undefined),
-      items.some((it) => isFLB(it.carrier)) ? flbPractitionerIds(npi).catch(() => undefined) : Promise.resolve(undefined),
     ]);
     await pool(items, 6, async (it) => {
       try {
@@ -272,11 +261,8 @@ async function network(url) {
           else out[it.id] = (await uhcInNetwork(uhcPids, [...planNets])) ? "in" : "out";
         }
         else if (isFLB(it.carrier)) {
-          const planNets = await flbPlanNetworks(it.id);
-          if (planNets === null) out[it.id] = "unknown";
-          else if (flbPids === undefined) out[it.id] = "unknown";
-          else if (!flbPids || flbPids.length === 0) out[it.id] = "out";
-          else out[it.id] = (await flbInNetwork(flbPids, [...planNets])) ? "in" : "out";
+          out[it.id] = await flbReadCache(npi, it.id);
+          if (out[it.id] === "unknown") flbMisses.push(it.id);
         }
         else out[it.id] = "unknown";
       } catch (e) { out[it.id] = "unknown"; }
@@ -287,6 +273,7 @@ async function network(url) {
   const deadline = new Promise((r) => { to = setTimeout(r, 9000); });
   await Promise.race([run, deadline]);
   clearTimeout(to);
+  flbWarm(npi, flbMisses, url.origin); // ask the background job to resolve any uncached FL Blue plans
   return json(out);
 }
 
