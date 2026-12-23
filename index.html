@@ -2757,7 +2757,7 @@ async function lookupDoctors(q){
 }
 async function checkNetwork(d){
  if(!PROVIDER_API||!d.npi)return;
- const z0=sunfireZip(), d0=flPlansForZip(z0)||PLAN_DATA[z0];if(!d0)return;
+ const z0=sunfireZip(), d0=filterPlanData(flPlansForZip(z0)||PLAN_DATA[z0]);if(!d0)return;
  const groups={humana:[],uhc:[]};
  d0.ma.forEach(p=>{if(/humana/i.test(p.carrier))groups.humana.push(p.id);else if(/united/i.test(p.carrier))groups.uhc.push(p.id)});
  NET[d.npi]=NET[d.npi]||{};
@@ -2958,6 +2958,10 @@ function flPlansForZip(zip){
  if(!ma.length) return null;
  return {county:'12'+cf,area:cname+' County, FL',ma,mapd:[],otherCounties:cs.slice(1).map(i=>FL_PLANS.counties[i][1])};
 }
+// Site-wide plan filter: only $0-premium plans, and only these carriers.
+const SHOW_CARRIERS=/humana|united|uhc|aarp|aetna|florida blue/i;
+function planKept(p){const prem=parseFloat(String(p.premium||'').replace(/[^0-9.]/g,''));return prem===0 && SHOW_CARRIERS.test(p.carrier||'');}
+function filterPlanData(d){if(!d)return d;return {...d, ma:(d.ma||[]).filter(planKept), mapd:(d.mapd||[]).filter(planKept)};}
 function docOutCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='out').length}
 function docInCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='in').length}
 // When the user has added doctors, surface the plans that keep the most of them first.
@@ -2974,7 +2978,7 @@ function docMatchBadge(p){
  return `<span class="rd-count ${cls}">${ins}/${n} in network</span>`;
 }
 function renderResults(){
- const zip=sunfireZip(), d=flPlansForZip(zip)||PLAN_DATA[zip], box=document.getElementById('planResults'); // real 2027 CMS data for any Florida ZIP
+ const zip=sunfireZip(), d=filterPlanData(flPlansForZip(zip)||PLAN_DATA[zip]), box=document.getElementById('planResults'); // real 2027 CMS data for any Florida ZIP
  const hcBox=document.querySelector('.help-choose'); if(hcBox&&box.contains(hcBox)) box.before(hcBox);
  const vet=S.veteranCoverage==='Yes';
  if(!d){
