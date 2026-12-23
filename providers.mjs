@@ -286,25 +286,22 @@ export default async (req) => {
   try {
     if (url.pathname.endsWith("/version")) return json({ v: "v34-humdiag-2026-12-23" });
     if (url.pathname.endsWith("/humtest")) {
-      // Server-side diagnostic for the Humana directory. ?npi=... optional.
+      // Server-side diagnostic: see how Humana responds to different request headers.
       const npi = clean(url.searchParams.get("npi")) || "1104316256";
-      const out = {}; const t0 = Date.now();
-      try {
-        const p = await fhir("/Practitioner?identifier=" + encodeURIComponent(npi), 8000);
-        out.practitionerEntries = (p.entry || []).length;
-        out.practitionerId = p.entry && p.entry[0] && p.entry[0].resource && p.entry[0].resource.id;
-      } catch (e) { out.practitionerErr = String(e); }
-      try {
-        if (out.practitionerId) {
-          const rb = await fhir("/PractitionerRole?practitioner=" + out.practitionerId + "&_count=50", 8000);
-          out.roleEntries = (rb.entry || []).length;
-        }
-      } catch (e) { out.roleErr = String(e); }
-      try {
-        const ip = await fhir("/InsurancePlan?identifier=H7617-108-000-2027", 8000);
-        out.planEntries = (ip.entry || []).length;
-      } catch (e) { out.planErr = String(e); }
-      out.ms = Date.now() - t0;
+      const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+      const base = "https://fhir.humana.com/api/Practitioner?identifier=" + encodeURIComponent(npi);
+      const probe = async (label, u, headers) => {
+        const t0 = Date.now();
+        try {
+          const r = await fetch(u, { headers, redirect: "manual" });
+          let body = ""; try { body = (await r.text()).slice(0, 50).replace(/\s+/g, " "); } catch (e) {}
+          return { label, status: r.status, ct: r.headers.get("content-type"), loc: r.headers.get("location"), body, ms: Date.now() - t0 };
+        } catch (e) { return { label, err: String(e), ms: Date.now() - t0 }; }
+      };
+      const out = [];
+      out.push(await probe("plain", base, { Accept: "application/fhir+json" }));
+      out.push(await probe("format", base + "&_format=json", { Accept: "application/fhir+json" }));
+      out.push(await probe("ua", base, { Accept: "application/fhir+json", "User-Agent": UA }));
       return json(out);
     }
     if (url.pathname.endsWith("/flbtest")) {
