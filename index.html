@@ -2400,7 +2400,7 @@ body.e8 .eo-ar{color:#fff}
           <div class="er-title">Before you click Enroll</div>
           <div class="er-grid">
             <div class="er-item"><span>1</span><div><b>Have your Medicare card ready</b><p>You'll enter your Medicare number and Part A &amp; B start dates on the application.</p></div></div>
-            <div class="er-item"><span>2</span><div><b>Choosing your Election Period</b><p>The application will ask for this. Most people pick one of these:</p><div id="whyNowAns" class="ep-list"></div></div></div>
+            <div class="er-item"><span>2</span><div><b>Choosing your Election Period</b><p>The application asks which one applies to you. Pick the one that fits:</p><div id="whyNowAns" class="ep-list"></div></div></div>
             <div class="er-item"><span>3</span><div><b>Questions before you enroll?</b><p>Talk with a licensed agent. We're happy to help, at no cost to you.</p>
               <button type="button" class="primary er-contact-btn" onclick="openHelpPop()">Need Help?</button></div></div>
           </div>
@@ -2943,11 +2943,11 @@ function planCard(p,zip,county,type){
  const aep=(m===10&&d>=15)||m===11||(m===12&&d<=7), oep=m>=1&&m<=3;
  let html='';
  // ICEP first and highlighted — the window most veterans use when they first come onto Medicare.
- html+='<div class="ep-row ep-row-hl"><span class="ep-tag">ICEP</span><span><b>New to Medicare</b> — turning 65 or just signing up for Part B.<br><small>If you\'re a veteran just coming onto Medicare, this is usually your window.</small></span></div>';
+ html+='<div class="ep-row ep-row-hl"><span class="ep-tag">ICEP</span><span><b>Pick this if you\'re new to Medicare.</b></span></div>';
  if(aep)html+='<div class="ep-row"><span class="ep-tag">AEP</span><span>Switching plans for next year (Oct 15 – Dec 7).</span></div>';
  if(oep)html+='<div class="ep-row"><span class="ep-tag">MA-OEP</span><span>Already in a Medicare Advantage plan (Jan 1 – Mar 31).</span></div>';
- html+='<div class="ep-row"><span class="ep-tag">SEP</span><span>Moved, or lost or changed other coverage.</span></div>';
- el.innerHTML=html+'<div class="ep-note">Not sure which one? Tap <b>Need Help?</b> and we\'ll walk you through it.</div>';
+ html+='<div class="ep-row"><span class="ep-tag">SEP</span><span><b>Special Enrollment Period</b> — a time outside the regular enrollment periods when you can enroll in or change your coverage due to a qualifying life event.</span></div>';
+ el.innerHTML=html+'<div class="ep-note">Not sure which applies to you? Tap <b>Need Help?</b></div>';
 })();
 // 2027 Florida Medicare Advantage plans WITHOUT drug coverage (no SNPs), all counties.
 // Source: CMS CY2027 Landscape (Nov 2026) + CMS PBP Benefits 2027 (giveback, dental, OTC, vision, hearing, copays).
