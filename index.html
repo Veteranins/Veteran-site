@@ -2950,6 +2950,10 @@ function flPlansForZip(zip){
  return {county:'12'+cf,area:cname+' County, FL',ma,mapd:[],otherCounties:cs.slice(1).map(i=>FL_PLANS.counties[i][1])};
 }
 function docOutCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='out').length}
+function docInCount(p){return S.doctorList.filter(d=>doctorStatus(p,d)[0]==='in').length}
+// When the user has added doctors, surface the plans that keep the most of them first.
+// Ties preserve the existing highest-giveback order (sort is stable).
+function sortPlans(list){const g=byGiveback(list);return S.doctorList.length?g.slice().sort((a,b)=>docInCount(b)-docInCount(a)):g}
 function docMatchBadge(p){
  const n=S.doctorList.length; if(!n) return '';
  // Only show a count for carriers we actually verify (others show "Verify with plan").
@@ -2972,8 +2976,8 @@ function renderResults(){
   const total=d.ma.length; // drug-coverage (MAPD) plans are hidden
   document.getElementById('resultsTitle').textContent=total+' plans available in ZIP '+zip;
   document.getElementById('resultsSub').textContent=d.area+' • 2027 plan year';
-  const maHtml=byGiveback(d.ma).map(p=>planCard(p,zip,d.county,'MA')).join('');
-  const mapdHtml=`<div class="plan-section-title">Medicare Advantage with drug coverage</div><p class="plan-section-sub">Includes Part D prescription coverage.</p>`+byGiveback(d.mapd).map(p=>planCard(p,zip,d.county,'MAPD')).join('')+(d.mapdMore?`<p class="plan-section-sub" style="text-align:center;margin-top:10px"><a class="sunfire-go" data-sf-hash="#/plans/${zip}/${d.county}/MAPD" href="${SUNFIRE.purl}?zip=${zip}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:900;text-decoration:underline">See ${d.mapdMore} more plans with drug coverage →</a></p>`:'');
+  const maHtml=sortPlans(d.ma).map(p=>planCard(p,zip,d.county,"MA")).join('');
+  const mapdHtml=`<div class="plan-section-title">Medicare Advantage with drug coverage</div><p class="plan-section-sub">Includes Part D prescription coverage.</p>`+sortPlans(d.mapd).map(p=>planCard(p,zip,d.county,'MAPD')).join('')+(d.mapdMore?`<p class="plan-section-sub" style="text-align:center;margin-top:10px"><a class="sunfire-go" data-sf-hash="#/plans/${zip}/${d.county}/MAPD" href="${SUNFIRE.purl}?zip=${zip}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:900;text-decoration:underline">See ${d.mapdMore} more plans with drug coverage →</a></p>`:'');
   box.innerHTML=maHtml; // MAPD section removed
  }
  { if(hcBox&&box.querySelector('.rplan')) box.appendChild(hcBox); }
