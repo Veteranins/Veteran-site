@@ -957,6 +957,9 @@ body{font-size:17px}
 .ep-row{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#33475b}
 .ep-tag{min-width:62px;text-align:center;background:var(--navy);color:#fff;border-radius:7px;padding:4px 8px;font-size:12.5px;font-weight:900}
 .ep-note{margin-top:6px;font-size:14px;color:#5d6f82}
+.ep-row-hl{align-items:flex-start;background:#eef6ef;border:1px solid #cfe6d4;border-radius:10px;padding:10px 12px}
+.ep-row-hl .ep-tag{background:#14834f}
+.ep-row-hl small{display:block;margin-top:3px;color:#2f6b49;font-weight:600}
 #resultsTitle,#resultsSub{text-align:center}
 .hp-opt{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 20px 22px;background:#fff;border:1.5px solid #e1e8ef;border-radius:18px;cursor:pointer;font:inherit;color:var(--navy);box-shadow:0 6px 18px #0d2f550d;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
 .hp-opt::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--acc)}
@@ -2938,12 +2941,13 @@ function planCard(p,zip,county,type){
 (function(){const el=document.getElementById('whyNowAns');if(!el)return;
  const n=new Date(),m=n.getMonth()+1,d=n.getDate();
  const aep=(m===10&&d>=15)||m===11||(m===12&&d<=7), oep=m>=1&&m<=3;
- const rows=[];
- if(aep)rows.push(['AEP','Switching plans for next year']);
- if(oep)rows.push(['MA-OEP','Already in a Medicare Advantage plan']);
- rows.push(['ICEP','New to Medicare or turning 65']);
- if(!aep)rows.push(['SEP','Moved or lost other coverage']);
- el.innerHTML=rows.map(r=>`<div class="ep-row"><span class="ep-tag">${r[0]}</span><span>${r[1]}</span></div>`).join('')+'<div class="ep-note">Not sure which one? Tap <b>Need Help?</b></div>';
+ let html='';
+ // ICEP first and highlighted — the window most veterans use when they first come onto Medicare.
+ html+='<div class="ep-row ep-row-hl"><span class="ep-tag">ICEP</span><span><b>New to Medicare</b> — turning 65 or just signing up for Part B.<br><small>If you\'re a veteran just coming onto Medicare, this is usually your window.</small></span></div>';
+ if(aep)html+='<div class="ep-row"><span class="ep-tag">AEP</span><span>Switching plans for next year (Oct 15 – Dec 7).</span></div>';
+ if(oep)html+='<div class="ep-row"><span class="ep-tag">MA-OEP</span><span>Already in a Medicare Advantage plan (Jan 1 – Mar 31).</span></div>';
+ html+='<div class="ep-row"><span class="ep-tag">SEP</span><span>Moved, or lost or changed other coverage.</span></div>';
+ el.innerHTML=html+'<div class="ep-note">Not sure which one? Tap <b>Need Help?</b> and we\'ll walk you through it.</div>';
 })();
 // 2027 Florida Medicare Advantage plans WITHOUT drug coverage (no SNPs), all counties.
 // Source: CMS CY2027 Landscape (Nov 2026) + CMS PBP Benefits 2027 (giveback, dental, OTC, vision, hearing, copays).
