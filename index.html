@@ -2605,7 +2605,8 @@ body.e8 .eo-ar{color:#fff}
 .rd-head-some{color:#9a6b00}
 .rd-head-none{color:#b42318}
 .rd-head-wait{color:#6f7d8d;font-weight:700}
-.rd-flb{color:#1766b4;font-weight:800;font-size:12px;text-decoration:underline;white-space:nowrap}
+.rd-verify-btn{margin-left:2px;padding:4px 10px;border:1px solid #c9d6e2;background:#fff;color:#1766b4;font-weight:800;font-size:12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.rd-verify-btn:hover{background:#f0f6fc;border-color:#1766b4}
 @media(max-width:700px){.doc-search-row{grid-template-columns:1fr 1fr}.doc-search-row .primary,.doc-search-row .ghost{grid-column:1/-1}}
 .doc-search-row label{min-width:0}.doc-search-row input{width:100%;min-width:0;box-sizing:border-box}
 .doc-manual .doc-search-row{grid-template-columns:1.4fr 1fr 1fr auto}
@@ -2806,7 +2807,7 @@ function doctorStatus(p,d){
 function doctorRow(p){
  if(!S.doctorList.length)return'';
  const srcs=[...new Set(S.doctorList.filter(d=>d.npi&&SAMPLE_ACCEPT[d.npi]).map(d=>SAMPLE_ACCEPT[d.npi].src))];
- return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${docMatchBadge(p)}${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);if(k==='verify'&&/florida|blue/i.test(p.carrier)){return `<span class="rd-doc rd-verify"><b>${esc(d.name)}</b><a class="rd-flb" href="https://providersearch.floridablue.com/visitor/fb/#/" target="_blank" rel="noopener">Check on Florida Blue ↗</a></span>`}return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
+ return `<div class="rplan-docs"><span class="rd-label">Your doctors</span>${docMatchBadge(p)}${S.doctorList.map(d=>{const [k,t]=doctorStatus(p,d);if(k==='verify'){return `<span class="rd-doc rd-verify"><b>${esc(d.name)}</b><i>Needs verification</i><button type="button" class="rd-verify-btn" onclick="openHelpPop()">Ask an agent</button></span>`}return `<span class="rd-doc rd-${k}"><b>${esc(d.name)}</b><i>${k==='in'?'✓ ':k==='out'?'✕ ':''}${t}</i></span>`}).join('')}${srcs.length?`<span class="rd-src">Based on ${esc(srcs.join(' and '))}. Always confirm with the plan.</span>`:''}</div>`;
 }
 (function(){const inp=document.getElementById('docQ');
  inp.addEventListener('input',()=>{const q=inp.value.trim();clearTimeout(docTimer);docStatus('');if(q.replace(/^dr\.?\s+/i,'').length<3){hideDocSuggest();return}docTimer=setTimeout(()=>lookupDoctors(q),300)});
