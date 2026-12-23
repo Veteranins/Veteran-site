@@ -2600,6 +2600,11 @@ body.e8 .eo-ar{color:#fff}
 .rd-count-some{background:#fff6e6;border-color:#f3dca6;color:#8b5a00}
 .rd-count-none{background:#fdecec;border-color:#f2c6c9;color:#b42318}
 .rd-count-wait{background:#f6f9fc;border-color:#e3e9ef;color:#6f7d8d}
+.rd-headline{display:block;width:100%;font-size:16px;font-weight:800;line-height:1.25;margin:2px 0 4px}
+.rd-head-all{color:#14834f}
+.rd-head-some{color:#9a6b00}
+.rd-head-none{color:#b42318}
+.rd-head-wait{color:#6f7d8d;font-weight:700}
 @media(max-width:700px){.doc-search-row{grid-template-columns:1fr 1fr}.doc-search-row .primary,.doc-search-row .ghost{grid-column:1/-1}}
 .doc-search-row label{min-width:0}.doc-search-row input{width:100%;min-width:0;box-sizing:border-box}
 .doc-manual .doc-search-row{grid-template-columns:1.4fr 1fr 1fr auto}
@@ -2975,10 +2980,12 @@ function docMatchBadge(p){
  // Only show a count for carriers we actually verify (others show "Verify with plan").
  if(!(/humana/i.test(p.carrier)||/united/i.test(p.carrier))) return '';
  const st=S.doctorList.map(d=>doctorStatus(p,d)[0]);
- if(st.some(s=>s==='pending')) return `<span class="rd-count rd-count-wait">Checking\u2026</span>`;
+ if(st.some(s=>s==='pending')) return `<span class="rd-headline rd-head-wait">Checking your doctors\u2026</span>`;
  const ins=st.filter(s=>s==='in').length;
- const cls=ins===n?'rd-count-all':ins===0?'rd-count-none':'rd-count-some';
- return `<span class="rd-count ${cls}">${ins}/${n} in network</span>`;
+ // Traffic-light: green when all in network, yellow when some, red when none.
+ const cls=ins===n?'rd-head-all':ins===0?'rd-head-none':'rd-head-some';
+ const mark=ins===n?'\u2713 ':'';
+ return `<span class="rd-headline ${cls}">${mark}${ins} of ${n} of your doctors are in network</span>`;
 }
 function renderResults(){
  const zip=sunfireZip(), d=filterPlanData(flPlansForZip(zip)||PLAN_DATA[zip]), box=document.getElementById('planResults'); // real 2027 CMS data for any Florida ZIP
