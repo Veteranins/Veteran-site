@@ -203,7 +203,11 @@ const flbTriggered = new Set(); // per warm-instance guard so we trigger each NP
 async function flbReadCache(npi, planId) {
   try {
     const s = await flbStore(); if (!s) return "unknown";
-    const v = await s.get(npi + ":" + planId);
+    // Cap the cache read so FL Blue can never add latency to the shopper's results.
+    const v = await Promise.race([
+      s.get(npi + ":" + planId),
+      new Promise((r) => setTimeout(() => r("__timeout__"), 1200)),
+    ]);
     return (v === "in" || v === "out") ? v : "unknown";
   } catch (e) { return "unknown"; }
 }
