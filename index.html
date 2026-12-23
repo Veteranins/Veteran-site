@@ -2764,10 +2764,19 @@ async function checkNetwork(d){
  Object.keys(groups).forEach(carrier=>{
   const ids=groups[carrier];if(!ids.length)return;
   const plans=ids.map(id=>id+'~'+carrier).join(',');
-  fetch(`${PROVIDER_API}/network?npi=${encodeURIComponent(d.npi)}&plans=${plans}`)
-   .then(r=>r.ok?r.json():null)
-   .then(res=>{if(res){Object.assign(NET[d.npi],res);if(S.step===8)renderResults()}})
-   .catch(e=>console.warn('Network check failed',carrier,e));
+  const run=(attempt)=>{
+   fetch(`${PROVIDER_API}/network?npi=${encodeURIComponent(d.npi)}&plans=${plans}`)
+    .then(r=>r.ok?r.json():null)
+    .then(res=>{
+     if(!res)return;
+     Object.assign(NET[d.npi],res);
+     if(S.step===8)renderResults();
+     // A cold/slow carrier lookup can come back "unknown"; retry once so it settles to in/out.
+     if(attempt<2 && ids.some(id=>res[id]==='unknown')) setTimeout(()=>run(attempt+1),1500);
+    })
+    .catch(e=>console.warn('Network check failed',carrier,e));
+  };
+  run(1);
  });
 }
 
